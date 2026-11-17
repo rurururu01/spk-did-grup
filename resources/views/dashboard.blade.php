@@ -1,0 +1,590 @@
+@extends('layouts.app')
+
+@section('title', 'Dashboard Analitik SPK')
+@section('page_title', 'Dashboard Prioritas Penyewa Armada')
+
+@section('content')
+    <!-- Filter Bar (Sleek Pill Style sesuai Topbar Adlytics) -->
+    <div x-data="{
+            startDate: '{{ $startDate }}',
+            endDate: '{{ $endDate }}',
+            setPreset(start, end) {
+                this.startDate = start;
+                this.endDate = end;
+                this.$nextTick(() => this.$refs.filterForm.submit());
+            }
+         }"
+         class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-4 shadow-xs">
+        <form x-ref="filterForm" method="GET" action="{{ route('dashboard') }}"
+              class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+
+            <!-- Preset Cepat -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-medium text-zinc-400 mr-1">Periode Evaluasi:</span>
+                <button type="button" @click="setPreset('2026-04-01', '2026-09-30')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition border {{ $startDate === '2026-04-01' && $endDate === '2026-09-30' ? 'bg-[#E5192E] text-white border-[#E5192E] shadow-sm shadow-[#E5192E]/25' : 'bg-zinc-100 dark:bg-[#1A1A1F] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-[#282830] hover:border-[#E5192E]' }}">
+                    6 Bulan (Apr–Sep 2026)
+                </button>
+                <button type="button" @click="setPreset('2026-07-01', '2026-09-30')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition border {{ $startDate === '2026-07-01' && $endDate === '2026-09-30' ? 'bg-[#E5192E] text-white border-[#E5192E] shadow-sm shadow-[#E5192E]/25' : 'bg-zinc-100 dark:bg-[#1A1A1F] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-[#282830] hover:border-[#E5192E]' }}">
+                    Triwulan III (Jul–Sep)
+                </button>
+                <button type="button" @click="setPreset('2026-09-01', '2026-09-30')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition border {{ $startDate === '2026-09-01' && $endDate === '2026-09-30' ? 'bg-[#E5192E] text-white border-[#E5192E] shadow-sm shadow-[#E5192E]/25' : 'bg-zinc-100 dark:bg-[#1A1A1F] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-[#282830] hover:border-[#E5192E]' }}">
+                    September 2026
+                </button>
+            </div>
+
+            <!-- Input Rentang Tanggal & Segmen -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <input type="date" name="start_date" x-model="startDate"
+                       class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] text-xs font-mono text-zinc-800 dark:text-zinc-200 focus:border-[#E5192E] outline-none">
+                <span class="text-xs text-zinc-400">s/d</span>
+                <input type="date" name="end_date" x-model="endDate"
+                       class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] text-xs font-mono text-zinc-800 dark:text-zinc-200 focus:border-[#E5192E] outline-none">
+
+                <select name="kategori"
+                        class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] text-xs font-medium text-zinc-800 dark:text-zinc-200 focus:border-[#E5192E] outline-none">
+                    <option value="Semua" {{ $kategori === 'Semua' ? 'selected' : '' }}>Semua Segmen</option>
+                    <option value="Perorangan" {{ $kategori === 'Perorangan' ? 'selected' : '' }}>Perorangan (B2C)</option>
+                    <option value="Perusahaan / Instansi / Agen" {{ $kategori === 'Perusahaan / Instansi / Agen' ? 'selected' : '' }}>Perusahaan / Instansi / Agen (B2B)</option>
+                </select>
+
+                <button type="submit"
+                        class="px-4 py-1.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-semibold transition shadow-sm shadow-[#E5192E]/25">
+                    Terapkan
+                </button>
+                @if ($startDate !== '2026-04-01' || $endDate !== '2026-09-30' || $kategori !== 'Semua')
+                    <a href="{{ route('dashboard') }}"
+                       class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] text-zinc-500 dark:text-zinc-400 text-xs font-medium hover:text-zinc-900 dark:hover:text-white">
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
+    </div>
+
+    <!-- ==========================================
+         4 KARTU KPI MINIMALIS (PERSIS GAYA ADLYTICS)
+         ========================================== -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- KPI 1: Total Armada Aktif -->
+        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
+            <div>
+                <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Armada Operasional</div>
+                <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Total unit kendaraan siap sewa</div>
+            </div>
+            <div class="mt-6 flex items-baseline gap-2.5">
+                <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+                    {{ $totalArmadaAktif }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
+                    100% Aktif
+                </span>
+                <span class="text-xs text-zinc-400 ml-auto">4 Kelas Unit</span>
+            </div>
+        </div>
+
+        <!-- KPI 2: Total Penyewa Unik -->
+        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
+            <div>
+                <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Alternatif Penyewa</div>
+                <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Pelanggan unik pada periode aktif</div>
+            </div>
+            <div class="mt-6 flex items-baseline gap-2.5">
+                <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+                    {{ $totalPenyewaUnik }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
+                    {{ $tierCounts['tier1'] }} VIP
+                </span>
+                <span class="text-xs text-zinc-400 ml-auto truncate max-w-[110px]">{{ $kategori }}</span>
+            </div>
+        </div>
+
+        <!-- KPI 3: Volume Transaksi & Hari Sewa -->
+        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
+            <div>
+                <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Volume Order & Durasi</div>
+                <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Akumulasi kontrak & hari pemakaian</div>
+            </div>
+            <div class="mt-6 flex items-baseline gap-2.5">
+                <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+                    {{ number_format($totalOrder, 0, ',', '.') }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
+                    {{ number_format($totalHari, 0, ',', '.') }} Hari
+                </span>
+                <span class="text-xs text-zinc-400 ml-auto">Transaksi</span>
+            </div>
+        </div>
+
+        <!-- KPI 4: Total Pendapatan (Omzet) -->
+        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
+            <div>
+                <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Total Pendapatan Sewa</div>
+                <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Rp {{ number_format($totalOmzet, 0, ',', '.') }}</div>
+            </div>
+            <div class="mt-6 flex items-baseline gap-2.5">
+                <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+                    Rp {{ number_format($totalOmzet / 1000000, 1, ',', '.') }}M
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
+                    CR {{ number_format($ahp['cr'], 4) }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         BENTO GRID TENGAH (PERSIS LAYOUT ADLYTICS)
+         ========================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Kolom Kiri (8 Kolom): Line Chart Utama + 2 Grafik Bawah -->
+        <div class="lg:col-span-8 space-y-5">
+
+            <!-- 1. Grafik Utama: Tren Aktivitas Pendapatan Bulanan (Crimson Red Area Line Chart) -->
+            <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                    <div>
+                        <h2 class="text-base font-bold text-zinc-900 dark:text-white">Tren Aktivitas Pendapatan Armada</h2>
+                        <p class="text-xs text-zinc-400 dark:text-zinc-500">Perbandingan realisasi omzet bulanan (Rp) dan frekuensi order sewa armada</p>
+                    </div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1C1C22] border border-zinc-200 dark:border-[#2A2A32] text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                        <span class="w-2 h-2 rounded-full bg-[#E5192E]"></span>
+                        <span>Tahun 2026</span>
+                    </div>
+                </div>
+
+                <div class="relative h-72 w-full">
+                    <canvas id="monthlyOmzetChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Baris Bawah Kiri: 2 Kartu Berdampingan (Bobot AHP Concentric/Donut & Top Performer Vertical Bar) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                <!-- 2A. Komposisi Bobot Kriteria AHP (Persis "Campaign Sources" di Gambar Contoh) -->
+                <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Komposisi Bobot AHP</h3>
+                        <p class="text-xs text-zinc-400 dark:text-zinc-500">Distribusi prioritas kriteria ($W_j$)</p>
+                    </div>
+
+                    <div class="my-4 grid grid-cols-12 items-center gap-4">
+                        <div class="col-span-6 relative h-44 flex items-center justify-center">
+                            <canvas id="ahpDonutChart"></canvas>
+                        </div>
+                        <div class="col-span-6 space-y-2.5 text-xs">
+                            @php
+                                $crimsonDots = ['bg-[#E5192E]', 'bg-[#F43F5E]', 'bg-[#FB7185]', 'bg-[#FDA4AF]', 'bg-zinc-500'];
+                            @endphp
+                            @foreach ($ahp['kriterias'] as $idx => $k)
+                                @php
+                                    $wPct = round(($ahp['weights'][$k->kode] ?? $k->bobot_ahp) * 100, 1);
+                                @endphp
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 truncate">
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $crimsonDots[$idx] ?? 'bg-zinc-400' }}"></span>
+                                        <span class="text-zinc-600 dark:text-zinc-300 truncate">{{ $k->kode }} {{ explode(' ', $k->nama_kriteria)[0] }}</span>
+                                    </div>
+                                    <span class="font-mono font-bold text-zinc-900 dark:text-white tabular-nums">{{ $wPct }}%</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2B. Top Penyewa Performer (Persis "Top Campaign Performer" Bar Vertikal dengan Sorotan Merah) -->
+                <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Top Penyewa Performer</h3>
+                        <p class="text-xs text-zinc-400 dark:text-zinc-500">8 penyewa dengan skor preferensi $V_i$ tertinggi</p>
+                    </div>
+
+                    <div class="relative h-44 w-full mt-4">
+                        <canvas id="top10TopsisChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Kolom Kanan (4 Kolom): Distribusi Kelas Armada + Rekomendasi Alokasi (Persis Kolom Kanan Adlytics) -->
+        <div class="lg:col-span-4 space-y-5">
+
+            <!-- 3A. Distribusi Kelas Armada (Persis "Top Campaign Regions" dengan Progress Bar Merah) -->
+            <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6">
+                <div class="mb-5">
+                    <h3 class="text-base font-bold text-zinc-900 dark:text-white">Distribusi Kelas Armada</h3>
+                    <p class="text-xs text-zinc-400 dark:text-zinc-500">Kekuatan 13 unit berdasarkan indeks kelas C5</p>
+                </div>
+
+                <div class="space-y-4">
+                    @foreach ($armadaPerKelas as $idx => $kelas)
+                        @php
+                            $pctUnit = $totalArmadaAktif > 0 ? round(($kelas->total / $totalArmadaAktif) * 100) : 0;
+                        @endphp
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-medium text-zinc-700 dark:text-zinc-200">
+                                    {{ $kelas->kelas_armada }}
+                                    <span class="text-zinc-400 text-[11px]">(Skor {{ $kelas->skor_unit }})</span>
+                                </span>
+                                <span class="font-mono font-bold text-zinc-900 dark:text-white tabular-nums">{{ $kelas->total }} Unit</span>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-[#222228] overflow-hidden">
+                                <div class="h-full rounded-full {{ $idx === 0 ? 'bg-[#E5192E]' : ($idx === 1 ? 'bg-rose-500' : 'bg-zinc-500') }}"
+                                     style="width: {{ max(15, $pctUnit) }}%"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- 3B. Kebijakan Operasional Alokasi (Persis "Automation Activity" dengan Tombol Merah Penuh di Bawah) -->
+            <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Kebijakan Alokasi Armada</h3>
+                        <span class="px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-[#22222A] text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold">
+                            Aktif
+                        </span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- Tier 1 -->
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-8 h-8 rounded-full bg-[#E5192E]/15 text-[#E5192E] flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">VIP Lock Unit & Bebas DP</div>
+                                <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                                    <span>Peringkat 1–5</span>
+                                    <span>•</span>
+                                    <span class="px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-[#1E1E24] border border-zinc-200 dark:border-[#2C2C35] text-zinc-700 dark:text-zinc-300 font-medium">
+                                        {{ $tierCounts['tier1'] }} Penyewa Tier 1
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tier 2 -->
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-8 h-8 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Prioritas Booking Harian</div>
+                                <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                                    <span>Peringkat 6–20</span>
+                                    <span>•</span>
+                                    <span class="px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-[#1E1E24] border border-zinc-200 dark:border-[#2C2C35] text-zinc-700 dark:text-zinc-300 font-medium">
+                                        {{ $tierCounts['tier2'] }} Penyewa Tier 2
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tier 3 -->
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Reguler (Standar DP & FCFS)</div>
+                                <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                                    <span>Peringkat &gt; 20</span>
+                                    <span>•</span>
+                                    <span class="px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-[#1E1E24] border border-zinc-200 dark:border-[#2C2C35] text-zinc-700 dark:text-zinc-300 font-medium">
+                                        {{ $tierCounts['tier3'] }} Penyewa Tier 3
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="{{ route('topsis.index', ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
+                   class="mt-6 block w-full py-2.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-center text-xs font-bold transition shadow-lg shadow-[#E5192E]/25">
+                    Lihat Seluruh Perankingan TOPSIS
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==========================================
+         TABEL RINGKASAN TOP 5 PENYEWA PRIORITAS
+         ========================================== -->
+    <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
+        <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Top 5 Penyewa Prioritas Utama (Tier 1 — VIP)</h2>
+                <p class="text-xs text-zinc-400 dark:text-zinc-500">Hasil akhir kedekatan relatif metode TOPSIS ($V_i$) terhadap solusi ideal positif</p>
+            </div>
+            <a href="{{ route('topsis.index', ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
+               class="text-xs font-semibold text-[#E5192E] hover:underline">
+                Buka Matriks Lengkap ({{ $totalPenyewaUnik }} Alternatif) &rarr;
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-zinc-200/70 dark:border-[#222227] text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                        <th class="py-3.5 px-5 text-center">Rank</th>
+                        <th class="py-3.5 px-5">Alternatif & Nama Penyewa</th>
+                        <th class="py-3.5 px-5 text-right">C1 (Omzet)</th>
+                        <th class="py-3.5 px-4 text-center">C2 (Durasi)</th>
+                        <th class="py-3.5 px-4 text-center">C3 (Frek)</th>
+                        <th class="py-3.5 px-4 text-center">C4 (Recency)</th>
+                        <th class="py-3.5 px-4 text-center">C5 (Indeks)</th>
+                        <th class="py-3.5 px-5 text-right">Skor Preferensi (V<sub>i</sub>)</th>
+                        <th class="py-3.5 px-5">Rekomendasi Kebijakan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200/60 dark:divide-[#1F1F26] text-sm">
+                    @forelse ($top5 as $row)
+                        <tr class="hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition">
+                            <td class="py-3.5 px-5 text-center">
+                                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-mono text-xs font-bold {{ $row['rank'] === 1 ? 'bg-[#E5192E] text-white shadow-sm shadow-[#E5192E]/30' : 'bg-zinc-100 dark:bg-[#22222A] text-zinc-800 dark:text-zinc-200' }}">
+                                    #{{ $row['rank'] }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="font-mono text-xs font-bold text-[#E5192E]">{{ $row['kode_alternatif'] }}</span>
+                                    <span class="font-semibold text-zinc-900 dark:text-white">{{ $row['nama_penyewa'] }}</span>
+                                </div>
+                                <div class="text-xs text-zinc-400 mt-0.5">{{ $row['kategori_penyewa'] }}</div>
+                            </td>
+                            <td class="py-3.5 px-5 text-right font-mono text-xs font-semibold text-zinc-800 dark:text-zinc-200 tabular-nums whitespace-nowrap">
+                                Rp {{ number_format($row['C1'], 0, ',', '.') }}
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C2'] }} hr</td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C3'] }}x</td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs text-rose-500 font-semibold tabular-nums">{{ $row['C4'] }} hr</td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ number_format($row['C5'], 2) }}</td>
+                            <td class="py-3.5 px-5 text-right">
+                                <div class="inline-flex items-center gap-2.5">
+                                    <div class="w-16 h-1.5 rounded-full bg-zinc-100 dark:bg-[#22222A] overflow-hidden hidden sm:block">
+                                        <div class="h-full bg-[#E5192E] rounded-full" style="width: {{ round($row['v_i'] * 100) }}%"></div>
+                                    </div>
+                                    <span class="font-mono text-xs font-bold text-zinc-900 dark:text-white tabular-nums">
+                                        {{ number_format($row['v_i'], 6) }}
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-5">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
+                                    {{ $row['tier']['short'] }}
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="9" class="py-8 text-center text-zinc-400">Tidak ada data transaksi pada rentang filter ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const isDark = () => document.documentElement.classList.contains('dark');
+        const gridColor = () => isDark() ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
+        const tickColor = () => isDark() ? '#71717a' : '#71717a';
+
+        // 1. Main Area Line Chart (Persis "Campaign Activity" di Referensi Adlytics)
+        const ctxMonthly = document.getElementById('monthlyOmzetChart');
+        let monthlyChart = null;
+        if (ctxMonthly) {
+            const ctx2d = ctxMonthly.getContext('2d');
+            const gradRed = ctx2d.createLinearGradient(0, 0, 0, 280);
+            gradRed.addColorStop(0, 'rgba(229, 25, 46, 0.34)');
+            gradRed.addColorStop(1, 'rgba(229, 25, 46, 0.0)');
+
+            const labelsMonthly = @json($chartMonthlyLabels);
+            const dataOmzet = @json($chartMonthlyOmzet);
+            const dataOrders = @json($chartMonthlyOrders);
+
+            monthlyChart = new Chart(ctxMonthly, {
+                type: 'line',
+                data: {
+                    labels: labelsMonthly,
+                    datasets: [
+                        {
+                            label: 'Total Omzet (Rp)',
+                            data: dataOmzet,
+                            borderColor: '#E5192E',
+                            backgroundColor: gradRed,
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#E5192E',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            fill: true,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#18181b',
+                            borderColor: '#27272a',
+                            borderWidth: 1,
+                            titleColor: '#a1a1aa',
+                            bodyColor: '#ffffff',
+                            padding: 12,
+                            callbacks: {
+                                label: function (ctx) {
+                                    const val = ctx.parsed.y || 0;
+                                    const ord = dataOrders[ctx.dataIndex] || 0;
+                                    return ' Rp ' + val.toLocaleString('id-ID') + ' (' + ord + ' Order)';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: tickColor(),
+                                font: { size: 11 },
+                                callback: function (val) {
+                                    return 'Rp ' + (val / 1000000).toLocaleString('id-ID') + 'M';
+                                }
+                            },
+                            grid: { color: gridColor() }
+                        },
+                        x: {
+                            ticks: { color: tickColor(), font: { size: 11 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Donut Chart Komposisi Bobot AHP (Persis "Campaign Sources" Merah Bertingkat)
+        const ctxDonut = document.getElementById('ahpDonutChart');
+        if (ctxDonut) {
+            const ahpWeights = @json(array_values($ahp['weights']));
+            const ahpLabels = @json($ahp['kriterias']->pluck('kode'));
+
+            new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: ahpLabels,
+                    datasets: [{
+                        data: ahpWeights,
+                        backgroundColor: ['#E5192E', '#F43F5E', '#FB7185', '#FDA4AF', '#52525B'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    return ' Bobot: ' + (ctx.parsed * 100).toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. Vertical Bar Chart Top Penyewa Performer (Persis "Top Campaign Performer" dengan Bar #1 Merah Menyala)
+        const ctxTop10 = document.getElementById('top10TopsisChart');
+        let topChart = null;
+        if (ctxTop10) {
+            const labelsTop8 = (@json($chartTop10Labels)).slice(0, 8).map(l => l.split(' - ')[0]);
+            const fullNamesTop8 = (@json($chartTop10Labels)).slice(0, 8);
+            const scoresTop8 = (@json($chartTop10Scores)).slice(0, 8);
+
+            const getBarColors = () => scoresTop8.map((_, idx) => idx === 0 ? '#E5192E' : (isDark() ? '#3f3f46' : '#d4d4d8'));
+
+            topChart = new Chart(ctxTop10, {
+                type: 'bar',
+                data: {
+                    labels: labelsTop8,
+                    datasets: [{
+                        label: 'Skor Preferensi (Vi)',
+                        data: scoresTop8,
+                        backgroundColor: getBarColors(),
+                        borderRadius: 6,
+                        barThickness: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#18181b',
+                            callbacks: {
+                                title: function (items) {
+                                    return fullNamesTop8[items[0].dataIndex] || '';
+                                },
+                                label: function (ctx) {
+                                    return ' Skor Vi: ' + Number(ctx.parsed.y).toFixed(6);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1.0,
+                            ticks: { display: false },
+                            grid: { color: gridColor() }
+                        },
+                        x: {
+                            ticks: { color: tickColor(), font: { size: 11, weight: '600' } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            window.addEventListener('theme-changed', () => {
+                if (monthlyChart) {
+                    monthlyChart.options.scales.y.grid.color = gridColor();
+                    monthlyChart.update();
+                }
+                if (topChart) {
+                    topChart.data.datasets[0].backgroundColor = getBarColors();
+                    topChart.options.scales.y.grid.color = gridColor();
+                    topChart.update();
+                }
+            });
+        }
+    });
+</script>
+@endpush

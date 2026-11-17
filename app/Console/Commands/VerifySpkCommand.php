@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Kendaraan;
+use App\Models\Kriteria;
+use App\Models\Penyewa;
+use App\Models\Transaksi;
+use App\Services\AhpTopsisService;
+use Illuminate\Console\Command;
+
+class VerifySpkCommand extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'spk:verify';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Menjalankan migrate:fresh --seed dan memverifikasi hasil perhitungan AHP & TOPSIS (CR & Top 5 Penyewa Prioritas)';
+
+    /**
+     * Execute the console command.
+     */
+    public function handle(AhpTopsisService $service): int
+    {
+        $this->info('=========================================================================');
+        $this->info(' VERIFIKASI SISTEM PENDUKUNG KEPUTUSAN AHP-TOPSIS — PT DID GRUP INDONESIA');
+        $this->info('=========================================================================');
+
+        $this->comment('1. Menjalankan migrate:fresh --seed ...');
+        $this->call('migrate:fresh', [
+            '--seed' => true,
+            '--force' => true,
+        ]);
+
+        $this->newLine();
+        $this->comment('2. Ringkasan Data Hasil Seeding:');
+        $this->table(
+            ['Entitas Tabel', 'Jumlah Record'],
+            [
+                ['Kendaraan (kendaraans)', Kendaraan::count() . ' unit'],
+                ['Penyewa (penyewas)', Penyewa::count() . ' alternatif'],
+                ['Transaksi (transaksis)', Transaksi::count() . ' transaksi'],
+                ['Kriteria (kriterias)', Kriteria::count() . ' kriteria'],
+            ]
+        );
+
+        $this->newLine();
+        $this->comment('3. Hasil Perhitungan Bobot & Uji Konsistensi AHP:');
+        $ahp = $service->calculateAhp();
+
+        $ahpRows = [];
+        foreach ($ahp['kriterias'] as $k) {
+            $kode = $k->kode;
+            $ahpRows[] = [
+                $kode,
+                $k->nama_kriteria,
+                strtoupper($k->atribut),
+                number_format($ahp['weights'][$kode], 6),
+                number_format($ahp['weights'][$kode] * 100, 2) . '%',
+            ];
+        }
+
+        $this->table(
+            ['Kode', 'Nama Kriteria', 'Atribut', 'Bobot Prioritas (W)', 'Persentase'],
+            $ahpRows
+        );
+
+        $statusKonsistensi = $ahp['is_consistent'] ? 'KONSISTEN (CR <= 0.10)' : 'TIDAK KONSISTEN (CR > 0.10)';
+        $this->line(sprintf('   - Lambda Max (λ_max) : %.6f', $ahp['lambda_max']));
+        $this->line(sprintf('   - Consistency Index  : %.6f', $ahp['ci']));
+        $this->line(sprintf('   - Random Index (n=%d) : %.2f', $ahp['n'], $ahp['ri']));
+        $this->info(sprintf('   - Consistency Ratio  : %.6f -> %s', $ahp['cr'], $statusKonsistensi));
+
+        $this->newLine();
+        $this->comment('4. Hasil Perankingan TOPSIS — TOP 5 PENYEWA PRIORITAS (2026-04-01 s/d 2026-09-30):');
+        $topsis = $service->calculateTopsis('2026-04-01', '2026-09-30', 'Semua');
+        $top5 = array_slice($topsis['rankings'], 0, 5);
+
+        $topRows = [];
+        foreach ($top5 as $row) {
+            $topRows[] = [
+                '#' . $row['rank'],
+                $row['kode_alternatif'],
+                $row['nama_penyewa'],
+                $row['kategori_penyewa'],
+                'Rp ' . number_format($row['C1'], 0, ',', '.'),
+                $row['C2'] . ' hr',
+                $row['C3'] . 'x',
+                $row['C4'] . ' hr',
+                number_format($row['C5'], 2),
+                number_format($row['d_plus'], 6),
+                number_format($row['d_minus'], 6),
+                number_format($row['v_i'], 6),
+            ];
+        }
+
+        $this->table(
+            ['Rank', 'Kode', 'Nama Penyewa', 'Kategori', 'C1 (Omzet)', 'C2 (Durasi)', 'C3 (Frek)', 'C4 (Recency)', 'C5 (Indeks)', 'D+', 'D-', 'Skor V_i'],
+            $topRows
+        );
+
+        $this->newLine();
+        $this->comment('5. Verifikasi Render Halaman Web (HTTP Status Check):');
+        $routeChecks = [];
+        foreach (['/', '/master', '/transaksi', '/ahp', '/topsis', '/topsis/print'] as $uri) {
+            $request = \Illuminate\Http\Request::create($uri, 'GET');
+            $response = app()->handle($request);
+            $routeChecks[] = [
+                $uri,
+                'HTTP ' . $response->getStatusCode(),
+                number_format(strlen($response->getContent()), 0, ',', '.') . ' bytes',
+                $response->getStatusCode() === 200 ? 'OK' : 'ERROR',
+            ];
+        }
+
+        $this->table(['Endpoint URL', 'Status Code', 'Ukuran HTML', 'Verifikasi'], $routeChecks);
+
+        return self::SUCCESS;
+    }
+}
