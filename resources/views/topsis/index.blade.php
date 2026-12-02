@@ -97,13 +97,13 @@
          class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Step 1 — Matriks Keputusan Awal ($X_{ij}$) & Pembagi ($\sqrt{\sum X_{ij}^2}$)</h2>
+                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Step 1 — Matriks Keputusan Awal & Pembagi Normalisasi</h2>
                 <p class="text-xs text-zinc-400 mt-0.5">Nilai agregasi transaksi tiap penyewa pada periode {{ $startDate }} s/d {{ $endDate }}</p>
             </div>
         </div>
 
         <div class="px-6 py-3.5 bg-zinc-50 dark:bg-[#18181D] border-b border-zinc-200/70 dark:border-[#222227] flex flex-wrap items-center justify-between gap-3">
-            <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider">Pembagi Normalisasi ($\sqrt{\sum X_{ij}^2}$):</span>
+            <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider">Pembagi Normalisasi:</span>
             <div class="flex flex-wrap items-center gap-2.5">
                 @foreach ($kriterias as $k)
                     <span class="px-3 py-1 rounded-lg bg-white dark:bg-[#141417] border border-zinc-200 dark:border-[#282830] text-xs font-mono">
@@ -155,7 +155,7 @@
     <div x-show="activeStep === 'step2' || activeStep === 'all'" x-cloak
          class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227]">
-            <h2 class="text-base font-bold text-zinc-900 dark:text-white">Step 2 — Matriks Ternormalisasi ($R_{ij}$)</h2>
+            <h2 class="text-base font-bold text-zinc-900 dark:text-white">Step 2 — Matriks Ternormalisasi</h2>
             <p class="text-xs text-zinc-400 mt-0.5">Normalisasi vektor Euclidean untuk menyamakan dimensi satuan seluruh kriteria</p>
         </div>
 
@@ -194,9 +194,9 @@
     <div x-show="activeStep === 'step3' || activeStep === 'all'" x-cloak
          class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227]">
-            <h2 class="text-base font-bold text-zinc-900 dark:text-white">Step 3 — Matriks Terbobot ($Y_{ij} = R_{ij} \times W_j$) & Solusi Ideal ($A^+ / A^-$)</h2>
+            <h2 class="text-base font-bold text-zinc-900 dark:text-white">Step 3 — Matriks Ternormalisasi Terbobot & Solusi Ideal</h2>
             <p class="text-xs text-zinc-400 mt-0.5">
-                Pada kriteria <strong>Cost (C4)</strong>, Solusi Ideal Positif ($A^+$) adalah nilai <strong>MIN</strong> dan Solusi Ideal Negatif ($A^-$) adalah nilai <strong>MAX</strong>.
+                Pada kriteria <strong>Cost (C4)</strong>, Solusi Ideal Positif adalah nilai <strong>MIN</strong> dan Solusi Ideal Negatif adalah nilai <strong>MAX</strong>.
             </p>
         </div>
 
@@ -215,7 +215,7 @@
                 <tbody class="font-mono">
                     <tr class="bg-emerald-500/10">
                         <td class="py-2.5 px-4 font-sans font-bold text-emerald-600 dark:text-emerald-400 border border-zinc-200 dark:border-[#282830]">
-                            Ideal Positif ($A^+$)
+                            Ideal Positif (A+)
                         </td>
                         @foreach ($kriterias as $k)
                             <td class="py-2.5 px-4 text-right font-bold text-zinc-900 dark:text-white border border-zinc-200 dark:border-[#282830] tabular-nums">
@@ -228,7 +228,7 @@
                     </tr>
                     <tr class="bg-rose-500/10">
                         <td class="py-2.5 px-4 font-sans font-bold text-rose-500 border border-zinc-200 dark:border-[#282830]">
-                            Ideal Negatif ($A^-$)
+                            Ideal Negatif (A-)
                         </td>
                         @foreach ($kriterias as $k)
                             <td class="py-2.5 px-4 text-right font-bold text-zinc-900 dark:text-white border border-zinc-200 dark:border-[#282830] tabular-nums">
@@ -279,8 +279,8 @@
          class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Hasil Akhir Perankingan TOPSIS ($D_i^+, D_i^-, V_i$)</h2>
-                <p class="text-xs text-zinc-400 mt-0.5">Diurutkan berdasarkan Skor Preferensi $V_i = \frac{D_i^-}{D_i^+ + D_i^-}$ tertinggi ke terendah</p>
+                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Hasil Akhir Perankingan TOPSIS</h2>
+                <p class="text-xs text-zinc-400 mt-0.5">Diurutkan berdasarkan skor preferensi tertinggi ke terendah</p>
             </div>
             <a href="{{ route('topsis.print', ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
                target="_blank"

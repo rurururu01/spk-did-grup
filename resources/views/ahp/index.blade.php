@@ -100,7 +100,7 @@
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Daftar Kriteria Evaluasi & Bobot Prioritas ($W_j$)</h2>
+                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Daftar Kriteria Evaluasi & Bobot Prioritas</h2>
                 <p class="text-xs text-zinc-400 mt-0.5">Kelola kriteria penilaian, jenis atribut (Benefit / Cost), dan hasil eigen vector AHP</p>
             </div>
             <button type="button" @click="openAddKriteria = true"
@@ -199,7 +199,7 @@
             <div>
                 <h2 class="text-base font-bold text-zinc-900 dark:text-white">Matriks Perbandingan Berpasangan (Pairwise Comparison)</h2>
                 <p class="text-xs text-zinc-400 mt-0.5">
-                    Ubah nilai pada sel segitiga atas; sel segitiga bawah otomatis menghitung nilai kebalikannya ($a_{ji} = 1 / a_{ij}$) secara real-time.
+                    Ubah nilai pada sel segitiga atas; sel segitiga bawah otomatis menghitung nilai kebalikannya secara real-time.
                 </p>
             </div>
             <span class="px-3 py-1 rounded-xl bg-zinc-100 dark:bg-[#1C1C22] border border-zinc-200 dark:border-[#2A2A32] text-xs font-semibold text-zinc-600 dark:text-zinc-300">
@@ -312,7 +312,7 @@
          ========================================== -->
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227]">
-            <h2 class="text-base font-bold text-zinc-900 dark:text-white">Matriks Ternormalisasi & Perhitungan Eigen Vector Prioritas ($W_j$)</h2>
+            <h2 class="text-base font-bold text-zinc-900 dark:text-white">Matriks Ternormalisasi & Perhitungan Eigen Vector Prioritas</h2>
             <p class="text-xs text-zinc-400 mt-0.5">Normalisasi kolom matriks perbandingan berpasangan untuk menghasilkan bobot prioritas kriteria</p>
         </div>
 

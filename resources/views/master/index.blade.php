@@ -491,7 +491,7 @@
                   class="p-6 space-y-4">
                 @csrf
                 <div class="p-3.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                    Seluruh transaksi milik <strong>Penyewa Asal (Duplikat)</strong> akan dipindahkan ke <strong>Penyewa Tujuan (Utama)</strong> di dalam transaksi database (`DB::transaction()`), lalu record duplikat dihapus.
+                    Seluruh transaksi milik <strong>Penyewa Asal (Duplikat)</strong> akan dipindahkan ke <strong>Penyewa Tujuan (Utama)</strong> secara otomatis dalam satu transaksi database, lalu data duplikat dihapus.
                 </div>
 
                 <div>

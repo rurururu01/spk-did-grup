@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Perankingan Prioritas Penyewa Armada — PT DID Grup Indonesia</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-did.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -33,7 +34,7 @@
                 &larr; Kembali ke Aplikasi
             </a>
             <button onclick="window.print()"
-                    class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-xs">
+                    class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-bold shadow-xs">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                 </svg>
@@ -48,9 +49,7 @@
         <!-- Kop Surat PT DID GRUP INDONESIA -->
         <div class="border-b-4 border-double border-slate-900 pb-5 flex items-center justify-between gap-6">
             <div class="flex items-center gap-4">
-                <div class="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-xl">
-                    DID
-                </div>
+                <img src="{{ asset('images/logo-did.png') }}" alt="Logo PT DID Grup Indonesia" class="w-16 h-16 object-contain shrink-0">
                 <div>
                     <h1 class="text-xl font-extrabold tracking-tight text-slate-900 uppercase">PT DID GRUP INDONESIA</h1>
                     <p class="text-xs font-semibold text-slate-600">Layanan Sewa & Manajemen Operasional Armada Kendaraan Korporat & Reguler</p>

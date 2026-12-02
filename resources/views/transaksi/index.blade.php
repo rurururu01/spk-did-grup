@@ -371,7 +371,7 @@
                     </code>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Pilih File CSV (`.csv` UTF-8)</label>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Pilih File CSV (.csv UTF-8)</label>
                     <input type="file" name="csv_file" accept=".csv,.txt" required
                            class="w-full rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] px-3.5 py-2 text-xs text-zinc-700 dark:text-zinc-300">
                 </div>

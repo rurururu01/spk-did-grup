@@ -3,8 +3,12 @@
 @section('title', 'Dashboard Analitik SPK')
 @section('page_title', 'Dashboard Prioritas Penyewa Armada')
 
+@php
+    $filterParams = ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori];
+@endphp
+
 @section('content')
-    <!-- Filter Bar (Sleek Pill Style sesuai Topbar Adlytics) -->
+    <!-- Filter Bar -->
     <div x-data="{
             startDate: '{{ $startDate }}',
             endDate: '{{ $endDate }}',
@@ -65,14 +69,18 @@
     </div>
 
     <!-- ==========================================
-         4 KARTU KPI MINIMALIS (PERSIS GAYA ADLYTICS)
+         4 KARTU KPI INTERAKTIF (KLIK -> DRILL-DOWN LEVEL 2)
          ========================================== -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <!-- KPI 1: Total Armada Aktif -->
-        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
-            <div>
-                <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Armada Operasional</div>
-                <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Total unit kendaraan siap sewa</div>
+        <!-- KPI 1: Total Armada Aktif -> Drill-down Kelas & 13 Unit -->
+        <a href="{{ route('drilldown.kelas', array_merge(['kelas' => 'all'], $filterParams)) }}"
+           class="group bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] hover:border-[#E5192E] dark:hover:border-[#E5192E] p-5 flex flex-col justify-between transition">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Armada Operasional</div>
+                    <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Total unit kendaraan siap sewa</div>
+                </div>
+                <span class="text-[11px] font-semibold text-zinc-400 group-hover:text-[#E5192E] transition">Detail &rarr;</span>
             </div>
             <div class="mt-6 flex items-baseline gap-2.5">
                 <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
@@ -83,13 +91,17 @@
                 </span>
                 <span class="text-xs text-zinc-400 ml-auto">4 Kelas Unit</span>
             </div>
-        </div>
+        </a>
 
-        <!-- KPI 2: Total Penyewa Unik -->
-        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
-            <div>
-                <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Alternatif Penyewa</div>
-                <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Pelanggan unik pada periode aktif</div>
+        <!-- KPI 2: Total Penyewa Unik -> Drill-down Semua Tier -->
+        <a href="{{ route('drilldown.tier', array_merge(['tier' => 'all'], $filterParams)) }}"
+           class="group bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] hover:border-[#E5192E] dark:hover:border-[#E5192E] p-5 flex flex-col justify-between transition">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Alternatif Penyewa</div>
+                    <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Pelanggan unik pada periode aktif</div>
+                </div>
+                <span class="text-[11px] font-semibold text-zinc-400 group-hover:text-[#E5192E] transition">Detail &rarr;</span>
             </div>
             <div class="mt-6 flex items-baseline gap-2.5">
                 <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
@@ -100,13 +112,17 @@
                 </span>
                 <span class="text-xs text-zinc-400 ml-auto truncate max-w-[110px]">{{ $kategori }}</span>
             </div>
-        </div>
+        </a>
 
-        <!-- KPI 3: Volume Transaksi & Hari Sewa -->
-        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
-            <div>
-                <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Volume Order & Durasi</div>
-                <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Akumulasi kontrak & hari pemakaian</div>
+        <!-- KPI 3: Volume Transaksi & Hari Sewa -> Drill-down Bulanan -->
+        <a href="{{ route('drilldown.bulan', array_merge(['periode' => 'all'], $filterParams)) }}"
+           class="group bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] hover:border-[#E5192E] dark:hover:border-[#E5192E] p-5 flex flex-col justify-between transition">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Volume Order & Durasi</div>
+                    <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Akumulasi kontrak & hari pemakaian</div>
+                </div>
+                <span class="text-[11px] font-semibold text-zinc-400 group-hover:text-[#E5192E] transition">Detail &rarr;</span>
             </div>
             <div class="mt-6 flex items-baseline gap-2.5">
                 <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
@@ -117,13 +133,17 @@
                 </span>
                 <span class="text-xs text-zinc-400 ml-auto">Transaksi</span>
             </div>
-        </div>
+        </a>
 
-        <!-- KPI 4: Total Pendapatan (Omzet) -->
-        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
-            <div>
-                <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Total Pendapatan Sewa</div>
-                <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Rp {{ number_format($totalOmzet, 0, ',', '.') }}</div>
+        <!-- KPI 4: Total Pendapatan -> Drill-down Bulanan / Insight -->
+        <a href="{{ route('drilldown.bulan', array_merge(['periode' => 'all'], $filterParams)) }}"
+           class="group bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] hover:border-[#E5192E] dark:hover:border-[#E5192E] p-5 flex flex-col justify-between transition">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Total Pendapatan Sewa</div>
+                    <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Rp {{ number_format($totalOmzet, 0, ',', '.') }}</div>
+                </div>
+                <span class="text-[11px] font-semibold text-zinc-400 group-hover:text-[#E5192E] transition">Detail &rarr;</span>
             </div>
             <div class="mt-6 flex items-baseline gap-2.5">
                 <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
@@ -133,43 +153,48 @@
                     CR {{ number_format($ahp['cr'], 4) }}
                 </span>
             </div>
-        </div>
+        </a>
     </div>
 
     <!-- ==========================================
-         BENTO GRID TENGAH (PERSIS LAYOUT ADLYTICS)
+         BENTO GRID TENGAH
          ========================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
         <!-- Kolom Kiri (8 Kolom): Line Chart Utama + 2 Grafik Bawah -->
         <div class="lg:col-span-8 space-y-5">
 
-            <!-- 1. Grafik Utama: Tren Aktivitas Pendapatan Bulanan (Crimson Red Area Line Chart) -->
+            <!-- 1. Grafik Utama: Tren Aktivitas Pendapatan Bulanan (Klik titik bulan -> Drill-down Bulan) -->
             <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
                     <div>
                         <h2 class="text-base font-bold text-zinc-900 dark:text-white">Tren Aktivitas Pendapatan Armada</h2>
-                        <p class="text-xs text-zinc-400 dark:text-zinc-500">Perbandingan realisasi omzet bulanan (Rp) dan frekuensi order sewa armada</p>
+                        <p class="text-xs text-zinc-400 dark:text-zinc-500">Klik titik bulan pada grafik untuk melihat rincian penyewa dan invoice bulan tersebut</p>
                     </div>
-                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1C1C22] border border-zinc-200 dark:border-[#2A2A32] text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                    <a href="{{ route('drilldown.bulan', array_merge(['periode' => 'all'], $filterParams)) }}"
+                       class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1C1C22] border border-zinc-200 dark:border-[#2A2A32] hover:border-[#E5192E] text-xs font-medium text-zinc-600 dark:text-zinc-300 transition">
                         <span class="w-2 h-2 rounded-full bg-[#E5192E]"></span>
-                        <span>Tahun 2026</span>
-                    </div>
+                        <span>Rincian Bulanan &rarr;</span>
+                    </a>
                 </div>
 
                 <div class="relative h-72 w-full">
-                    <canvas id="monthlyOmzetChart"></canvas>
+                    <canvas id="monthlyOmzetChart" class="cursor-pointer"></canvas>
                 </div>
             </div>
 
-            <!-- Baris Bawah Kiri: 2 Kartu Berdampingan (Bobot AHP Concentric/Donut & Top Performer Vertical Bar) -->
+            <!-- Baris Bawah Kiri: 2 Kartu Berdampingan -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-                <!-- 2A. Komposisi Bobot Kriteria AHP (Persis "Campaign Sources" di Gambar Contoh) -->
-                <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6 flex flex-col justify-between">
-                    <div>
-                        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Komposisi Bobot AHP</h3>
-                        <p class="text-xs text-zinc-400 dark:text-zinc-500">Distribusi prioritas kriteria ($W_j$)</p>
+                <!-- 2A. Komposisi Bobot Kriteria AHP -->
+                <a href="{{ route('ahp.index') }}"
+                   class="group bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] hover:border-[#E5192E] p-6 flex flex-col justify-between transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-zinc-900 dark:text-white group-hover:text-[#E5192E] transition">Komposisi Bobot AHP</h3>
+                            <p class="text-xs text-zinc-400 dark:text-zinc-500">Distribusi bobot prioritas kriteria</p>
+                        </div>
+                        <span class="text-[11px] font-semibold text-zinc-400 group-hover:text-[#E5192E]">Detail &rarr;</span>
                     </div>
 
                     <div class="my-4 grid grid-cols-12 items-center gap-4">
@@ -194,75 +219,89 @@
                             @endforeach
                         </div>
                     </div>
-                </div>
+                </a>
 
-                <!-- 2B. Top Penyewa Performer (Persis "Top Campaign Performer" Bar Vertikal dengan Sorotan Merah) -->
+                <!-- 2B. Top Penyewa Performer (Klik Bar -> Profil Penyewa Level 3) -->
                 <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6 flex flex-col justify-between">
-                    <div>
-                        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Top Penyewa Performer</h3>
-                        <p class="text-xs text-zinc-400 dark:text-zinc-500">8 penyewa dengan skor preferensi $V_i$ tertinggi</p>
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-zinc-900 dark:text-white">Top Penyewa Performer</h3>
+                            <p class="text-xs text-zinc-400 dark:text-zinc-500">Klik batang penyewa untuk membuka profil & riwayatnya</p>
+                        </div>
+                        <a href="{{ route('drilldown.tier', array_merge(['tier' => 'tier1'], $filterParams)) }}"
+                           class="text-[11px] font-semibold text-zinc-400 hover:text-[#E5192E]">VIP &rarr;</a>
                     </div>
 
                     <div class="relative h-44 w-full mt-4">
-                        <canvas id="top10TopsisChart"></canvas>
+                        <canvas id="top10TopsisChart" class="cursor-pointer"></canvas>
                     </div>
                 </div>
 
             </div>
         </div>
 
-        <!-- Kolom Kanan (4 Kolom): Distribusi Kelas Armada + Rekomendasi Alokasi (Persis Kolom Kanan Adlytics) -->
+        <!-- Kolom Kanan (4 Kolom): Distribusi Kelas Armada + Rekomendasi Alokasi -->
         <div class="lg:col-span-4 space-y-5">
 
-            <!-- 3A. Distribusi Kelas Armada (Persis "Top Campaign Regions" dengan Progress Bar Merah) -->
+            <!-- 3A. Distribusi Kelas Armada (Klik Kelas -> Level 2 Daftar Unit -> Level 3 Detail Unit -> Level 4 Invoice) -->
             <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6">
-                <div class="mb-5">
-                    <h3 class="text-base font-bold text-zinc-900 dark:text-white">Distribusi Kelas Armada</h3>
-                    <p class="text-xs text-zinc-400 dark:text-zinc-500">Kekuatan 13 unit berdasarkan indeks kelas C5</p>
+                <div class="flex items-start justify-between gap-2 mb-5">
+                    <div>
+                        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Distribusi Kelas Armada</h3>
+                        <p class="text-xs text-zinc-400 dark:text-zinc-500">Klik kelas armada untuk melihat daftar unitnya</p>
+                    </div>
+                    <a href="{{ route('drilldown.kelas', array_merge(['kelas' => 'all'], $filterParams)) }}"
+                       class="text-[11px] font-semibold text-zinc-400 hover:text-[#E5192E]">Semua &rarr;</a>
                 </div>
 
-                <div class="space-y-4">
+                <div class="space-y-3">
                     @foreach ($armadaPerKelas as $idx => $kelas)
                         @php
                             $pctUnit = $totalArmadaAktif > 0 ? round(($kelas->total / $totalArmadaAktif) * 100) : 0;
                         @endphp
-                        <div class="space-y-1.5">
+                        <a href="{{ route('drilldown.kelas', array_merge(['kelas' => $kelas->kelas_armada], $filterParams)) }}"
+                           class="block p-2.5 -mx-2.5 rounded-xl hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition group space-y-1.5">
                             <div class="flex items-center justify-between text-xs">
-                                <span class="font-medium text-zinc-700 dark:text-zinc-200">
+                                <span class="font-medium text-zinc-700 dark:text-zinc-200 group-hover:text-[#E5192E] transition">
                                     {{ $kelas->kelas_armada }}
                                     <span class="text-zinc-400 text-[11px]">(Skor {{ $kelas->skor_unit }})</span>
                                 </span>
-                                <span class="font-mono font-bold text-zinc-900 dark:text-white tabular-nums">{{ $kelas->total }} Unit</span>
+                                <span class="font-mono font-bold text-zinc-900 dark:text-white tabular-nums">{{ $kelas->total }} Unit &rarr;</span>
                             </div>
                             <div class="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-[#222228] overflow-hidden">
                                 <div class="h-full rounded-full {{ $idx === 0 ? 'bg-[#E5192E]' : ($idx === 1 ? 'bg-rose-500' : 'bg-zinc-500') }}"
                                      style="width: {{ max(15, $pctUnit) }}%"></div>
                             </div>
-                        </div>
+                        </a>
                     @endforeach
                 </div>
             </div>
 
-            <!-- 3B. Kebijakan Operasional Alokasi (Persis "Automation Activity" dengan Tombol Merah Penuh di Bawah) -->
+            <!-- 3B. Kebijakan Operasional Alokasi (Klik Tier -> Level 2 Daftar Penyewa Tier) -->
             <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between mb-5">
+                    <div class="flex items-center justify-between mb-4">
                         <h3 class="text-base font-bold text-zinc-900 dark:text-white">Kebijakan Alokasi Armada</h3>
-                        <span class="px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-[#22222A] text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold">
-                            Aktif
-                        </span>
+                        <a href="{{ route('insight.index', $filterParams) }}"
+                           class="px-2.5 py-0.5 rounded-full bg-[#E5192E]/10 text-[#E5192E] text-[11px] font-semibold hover:bg-[#E5192E]/20 transition">
+                            Buka Insight
+                        </a>
                     </div>
 
-                    <div class="space-y-4">
+                    <div class="space-y-2">
                         <!-- Tier 1 -->
-                        <div class="flex items-start gap-3.5">
+                        <a href="{{ route('drilldown.tier', array_merge(['tier' => 'tier1'], $filterParams)) }}"
+                           class="flex items-start gap-3.5 p-2.5 -mx-2.5 rounded-xl hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition group">
                             <div class="w-8 h-8 rounded-full bg-[#E5192E]/15 text-[#E5192E] flex items-center justify-center shrink-0 mt-0.5">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
                                 </svg>
                             </div>
                             <div class="flex-1 min-w-0">
-                                <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">VIP Lock Unit & Bebas DP</div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">VIP Lock Unit & Bebas DP</span>
+                                    <span class="text-xs text-zinc-400 group-hover:text-[#E5192E]">&rarr;</span>
+                                </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
                                     <span>Peringkat 1–5</span>
                                     <span>•</span>
@@ -271,17 +310,21 @@
                                     </span>
                                 </div>
                             </div>
-                        </div>
+                        </a>
 
                         <!-- Tier 2 -->
-                        <div class="flex items-start gap-3.5">
+                        <a href="{{ route('drilldown.tier', array_merge(['tier' => 'tier2'], $filterParams)) }}"
+                           class="flex items-start gap-3.5 p-2.5 -mx-2.5 rounded-xl hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition group">
                             <div class="w-8 h-8 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0 mt-0.5">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                             </div>
                             <div class="flex-1 min-w-0">
-                                <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Prioritas Booking Harian</div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Prioritas Booking Harian</span>
+                                    <span class="text-xs text-zinc-400 group-hover:text-[#E5192E]">&rarr;</span>
+                                </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
                                     <span>Peringkat 6–20</span>
                                     <span>•</span>
@@ -290,17 +333,21 @@
                                     </span>
                                 </div>
                             </div>
-                        </div>
+                        </a>
 
                         <!-- Tier 3 -->
-                        <div class="flex items-start gap-3.5">
+                        <a href="{{ route('drilldown.tier', array_merge(['tier' => 'tier3'], $filterParams)) }}"
+                           class="flex items-start gap-3.5 p-2.5 -mx-2.5 rounded-xl hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition group">
                             <div class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0 mt-0.5">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                             </div>
                             <div class="flex-1 min-w-0">
-                                <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Reguler (Standar DP & FCFS)</div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Reguler (Standar DP & FCFS)</span>
+                                    <span class="text-xs text-zinc-400 group-hover:text-[#E5192E]">&rarr;</span>
+                                </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
                                     <span>Peringkat &gt; 20</span>
                                     <span>•</span>
@@ -309,12 +356,12 @@
                                     </span>
                                 </div>
                             </div>
-                        </div>
+                        </a>
                     </div>
                 </div>
 
-                <a href="{{ route('topsis.index', ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
-                   class="mt-6 block w-full py-2.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-center text-xs font-bold transition shadow-lg shadow-[#E5192E]/25">
+                <a href="{{ route('topsis.index', $filterParams) }}"
+                   class="mt-5 block w-full py-2.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-center text-xs font-bold transition shadow-lg shadow-[#E5192E]/25">
                     Lihat Seluruh Perankingan TOPSIS
                 </a>
             </div>
@@ -323,17 +370,17 @@
     </div>
 
     <!-- ==========================================
-         TABEL RINGKASAN TOP 5 PENYEWA PRIORITAS
+         TABEL RINGKASAN TOP 5 PENYEWA PRIORITAS (KLIK BARIS -> LEVEL 3 PROFIL PENYEWA)
          ========================================== -->
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h2 class="text-base font-bold text-zinc-900 dark:text-white">Top 5 Penyewa Prioritas Utama (Tier 1 — VIP)</h2>
-                <p class="text-xs text-zinc-400 dark:text-zinc-500">Hasil akhir kedekatan relatif metode TOPSIS ($V_i$) terhadap solusi ideal positif</p>
+                <p class="text-xs text-zinc-400 dark:text-zinc-500">Klik baris penyewa untuk melihat profil detail, breakdown kriteria, hingga riwayat invoice (Drill-Down 4 Tingkat)</p>
             </div>
-            <a href="{{ route('topsis.index', ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
+            <a href="{{ route('drilldown.tier', array_merge(['tier' => 'all'], $filterParams)) }}"
                class="text-xs font-semibold text-[#E5192E] hover:underline">
-                Buka Matriks Lengkap ({{ $totalPenyewaUnik }} Alternatif) &rarr;
+                Jelajahi Seluruh {{ $totalPenyewaUnik }} Alternatif &rarr;
             </a>
         </div>
 
@@ -349,12 +396,13 @@
                         <th class="py-3.5 px-4 text-center">C4 (Recency)</th>
                         <th class="py-3.5 px-4 text-center">C5 (Indeks)</th>
                         <th class="py-3.5 px-5 text-right">Skor Preferensi (V<sub>i</sub>)</th>
-                        <th class="py-3.5 px-5">Rekomendasi Kebijakan</th>
+                        <th class="py-3.5 px-5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200/60 dark:divide-[#1F1F26] text-sm">
                     @forelse ($top5 as $row)
-                        <tr class="hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition">
+                        <tr onclick="window.location='{{ route('drilldown.penyewa', array_merge(['penyewa' => $row['penyewa_id']], $filterParams)) }}'"
+                            class="cursor-pointer hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition group">
                             <td class="py-3.5 px-5 text-center">
                                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-mono text-xs font-bold {{ $row['rank'] === 1 ? 'bg-[#E5192E] text-white shadow-sm shadow-[#E5192E]/30' : 'bg-zinc-100 dark:bg-[#22222A] text-zinc-800 dark:text-zinc-200' }}">
                                     #{{ $row['rank'] }}
@@ -363,7 +411,7 @@
                             <td class="py-3.5 px-5">
                                 <div class="flex items-center gap-2.5">
                                     <span class="font-mono text-xs font-bold text-[#E5192E]">{{ $row['kode_alternatif'] }}</span>
-                                    <span class="font-semibold text-zinc-900 dark:text-white">{{ $row['nama_penyewa'] }}</span>
+                                    <span class="font-semibold text-zinc-900 dark:text-white group-hover:text-[#E5192E] transition">{{ $row['nama_penyewa'] }}</span>
                                 </div>
                                 <div class="text-xs text-zinc-400 mt-0.5">{{ $row['kategori_penyewa'] }}</div>
                             </td>
@@ -384,10 +432,12 @@
                                     </span>
                                 </div>
                             </td>
-                            <td class="py-3.5 px-5">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
-                                    {{ $row['tier']['short'] }}
-                                </span>
+                            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                <a href="{{ route('drilldown.penyewa', array_merge(['penyewa' => $row['penyewa_id']], $filterParams)) }}"
+                                   class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-zinc-100 dark:bg-[#1E1E24] group-hover:bg-[#E5192E] text-zinc-700 dark:text-zinc-200 group-hover:text-white text-xs font-semibold transition">
+                                    <span>Detail</span>
+                                    <span>&rarr;</span>
+                                </a>
                             </td>
                         </tr>
                     @empty
@@ -408,7 +458,13 @@
         const gridColor = () => isDark() ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
         const tickColor = () => isDark() ? '#71717a' : '#71717a';
 
-        // 1. Main Area Line Chart (Persis "Campaign Activity" di Referensi Adlytics)
+        const filterQuery = new URLSearchParams({
+            start_date: '{{ $startDate }}',
+            end_date: '{{ $endDate }}',
+            kategori: '{{ $kategori }}'
+        }).toString();
+
+        // 1. Main Area Line Chart (Klik titik -> Drill-down Bulan)
         const ctxMonthly = document.getElementById('monthlyOmzetChart');
         let monthlyChart = null;
         if (ctxMonthly) {
@@ -418,6 +474,7 @@
             gradRed.addColorStop(1, 'rgba(229, 25, 46, 0.0)');
 
             const labelsMonthly = @json($chartMonthlyLabels);
+            const periodesMonthly = @json($chartMonthlyPeriodes);
             const dataOmzet = @json($chartMonthlyOmzet);
             const dataOrders = @json($chartMonthlyOrders);
 
@@ -435,8 +492,8 @@
                             pointBackgroundColor: '#E5192E',
                             pointBorderColor: '#ffffff',
                             pointBorderWidth: 2,
-                            pointRadius: 4,
-                            pointHoverRadius: 6,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
                             fill: true,
                             tension: 0.3
                         }
@@ -445,6 +502,15 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    onClick: function (evt, elements) {
+                        if (elements && elements.length > 0) {
+                            const idx = elements[0].index;
+                            const periode = periodesMonthly[idx];
+                            if (periode) {
+                                window.location.href = '{{ url('/drilldown/bulan') }}/' + encodeURIComponent(periode) + '?' + filterQuery;
+                            }
+                        }
+                    },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
@@ -458,7 +524,7 @@
                                 label: function (ctx) {
                                     const val = ctx.parsed.y || 0;
                                     const ord = dataOrders[ctx.dataIndex] || 0;
-                                    return ' Rp ' + val.toLocaleString('id-ID') + ' (' + ord + ' Order)';
+                                    return ' Rp ' + val.toLocaleString('id-ID') + ' (' + ord + ' Order) — Klik detail';
                                 }
                             }
                         }
@@ -484,7 +550,7 @@
             });
         }
 
-        // 2. Donut Chart Komposisi Bobot AHP (Persis "Campaign Sources" Merah Bertingkat)
+        // 2. Donut Chart Komposisi Bobot AHP
         const ctxDonut = document.getElementById('ahpDonutChart');
         if (ctxDonut) {
             const ahpWeights = @json(array_values($ahp['weights']));
@@ -519,12 +585,13 @@
             });
         }
 
-        // 3. Vertical Bar Chart Top Penyewa Performer (Persis "Top Campaign Performer" dengan Bar #1 Merah Menyala)
+        // 3. Vertical Bar Chart Top Penyewa Performer (Klik Bar -> Profil Penyewa Level 3)
         const ctxTop10 = document.getElementById('top10TopsisChart');
         let topChart = null;
         if (ctxTop10) {
             const labelsTop8 = (@json($chartTop10Labels)).slice(0, 8).map(l => l.split(' - ')[0]);
             const fullNamesTop8 = (@json($chartTop10Labels)).slice(0, 8);
+            const idsTop8 = (@json($chartTop10Ids)).slice(0, 8);
             const scoresTop8 = (@json($chartTop10Scores)).slice(0, 8);
 
             const getBarColors = () => scoresTop8.map((_, idx) => idx === 0 ? '#E5192E' : (isDark() ? '#3f3f46' : '#d4d4d8'));
@@ -538,12 +605,21 @@
                         data: scoresTop8,
                         backgroundColor: getBarColors(),
                         borderRadius: 6,
-                        barThickness: 10
+                        barThickness: 12
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    onClick: function (evt, elements) {
+                        if (elements && elements.length > 0) {
+                            const idx = elements[0].index;
+                            const penyewaId = idsTop8[idx];
+                            if (penyewaId) {
+                                window.location.href = '{{ url('/drilldown/penyewa') }}/' + penyewaId + '?' + filterQuery;
+                            }
+                        }
+                    },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
@@ -553,7 +629,7 @@
                                     return fullNamesTop8[items[0].dataIndex] || '';
                                 },
                                 label: function (ctx) {
-                                    return ' Skor Vi: ' + Number(ctx.parsed.y).toFixed(6);
+                                    return ' Skor Vi: ' + Number(ctx.parsed.y).toFixed(6) + ' — Klik profil';
                                 }
                             }
                         }

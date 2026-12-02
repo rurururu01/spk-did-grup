@@ -69,11 +69,13 @@ class DashboardController extends Controller
         ];
 
         $chartMonthlyLabels = [];
+        $chartMonthlyPeriodes = [];
         $chartMonthlyOmzet = [];
         $chartMonthlyOrders = [];
 
         foreach ($monthlyTrend as $m) {
             $chartMonthlyLabels[] = $monthNames[$m->periode_bulan] ?? $m->periode_bulan;
+            $chartMonthlyPeriodes[] = $m->periode_bulan;
             $chartMonthlyOmzet[] = (float) $m->omzet;
             $chartMonthlyOrders[] = (int) $m->jumlah_order;
         }
@@ -81,6 +83,7 @@ class DashboardController extends Controller
         // Grafik 2: Top 10 Penyewa Prioritas berdasarkan Skor V_i
         $top10 = array_slice($rankings, 0, 10);
         $chartTop10Labels = array_map(fn ($r) => $r['kode_alternatif'] . ' - ' . $r['nama_penyewa'], $top10);
+        $chartTop10Ids = array_map(fn ($r) => $r['penyewa_id'], $top10);
         $chartTop10Scores = array_map(fn ($r) => round($r['v_i'], 6), $top10);
 
         // Tabel Ringkasan Top 5 Penyewa Prioritas
@@ -109,9 +112,11 @@ class DashboardController extends Controller
             'top10' => $top10,
             'tierCounts' => $tierCounts,
             'chartMonthlyLabels' => $chartMonthlyLabels,
+            'chartMonthlyPeriodes' => $chartMonthlyPeriodes,
             'chartMonthlyOmzet' => $chartMonthlyOmzet,
             'chartMonthlyOrders' => $chartMonthlyOrders,
             'chartTop10Labels' => $chartTop10Labels,
+            'chartTop10Ids' => $chartTop10Ids,
             'chartTop10Scores' => $chartTop10Scores,
         ]);
     }

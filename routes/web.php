@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AhpController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DrilldownController;
+use App\Http\Controllers\InsightController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PenyewaController;
 use App\Http\Controllers\TopsisController;
@@ -10,6 +12,25 @@ use Illuminate\Support\Facades\Route;
 
 // 1. Dashboard Utama
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+// 1B. Dashboard Multi-Level Drill-Down (Level 2 -> Level 3 -> Level 4)
+Route::prefix('drilldown')->name('drilldown.')->group(function () {
+    // Level 2: Ringkasan Kelompok (Tier, Kelas Armada, Periode Bulan)
+    Route::get('/tier/{tier?}', [DrilldownController::class, 'tier'])->name('tier');
+    Route::get('/kelas/{kelas?}', [DrilldownController::class, 'kelas'])->name('kelas');
+    Route::get('/bulan/{periode?}', [DrilldownController::class, 'bulan'])->name('bulan');
+
+    // Level 3: Profil Detail Entitas (Penyewa atau Unit Armada)
+    Route::get('/penyewa/{penyewa}', [DrilldownController::class, 'penyewa'])->name('penyewa');
+    Route::get('/unit/{kendaraan}', [DrilldownController::class, 'unit'])->name('unit');
+
+    // Level 4: Detail Lembar Transaksi / Invoice Individu
+    Route::get('/transaksi/{transaksi}', [DrilldownController::class, 'transaksi'])->name('transaksi');
+});
+
+// 1C. Fitur Insight Analitik & Asisten AI Hybrid (Gemini API)
+Route::get('/insight', [InsightController::class, 'index'])->name('insight.index');
+Route::post('/insight/ask-ai', [InsightController::class, 'askAi'])->name('insight.ask-ai');
 
 // 2. Master Armada & Penyewa
 Route::get('/master', [KendaraanController::class, 'index'])->name('master.index');

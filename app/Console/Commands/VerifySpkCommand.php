@@ -109,8 +109,28 @@ class VerifySpkCommand extends Command
 
         $this->newLine();
         $this->comment('5. Verifikasi Render Halaman Web (HTTP Status Check):');
+        $firstPenyewaId = Penyewa::value('id') ?? 1;
+        $firstKendaraanId = Kendaraan::value('id') ?? 1;
+        $firstTransaksiId = Transaksi::value('id') ?? 1;
+
+        $endpoints = [
+            '/',
+            '/insight',
+            '/drilldown/tier/tier1',
+            '/drilldown/kelas/Zenix%20Q',
+            '/drilldown/bulan/2026-09',
+            "/drilldown/penyewa/{$firstPenyewaId}",
+            "/drilldown/unit/{$firstKendaraanId}",
+            "/drilldown/transaksi/{$firstTransaksiId}",
+            '/master',
+            '/transaksi',
+            '/ahp',
+            '/topsis',
+            '/topsis/print',
+        ];
+
         $routeChecks = [];
-        foreach (['/', '/master', '/transaksi', '/ahp', '/topsis', '/topsis/print'] as $uri) {
+        foreach ($endpoints as $uri) {
             $request = \Illuminate\Http\Request::create($uri, 'GET');
             $response = app()->handle($request);
             $routeChecks[] = [

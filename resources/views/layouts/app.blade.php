@@ -15,6 +15,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SPK AHP-TOPSIS') — PT DID Grup Indonesia</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-did.png') }}">
 
     <!-- Prevent Flash of Wrong Theme -->
     <script>
@@ -108,13 +109,18 @@
         <div>
             <!-- Brand Header -->
             <div class="h-20 px-6 flex items-center justify-between">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
-                    <span class="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">
-                        DID<span class="text-[#E5192E]">lytics</span>
-                    </span>
-                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-[#18181D] text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#26262E]">
-                        SPK
-                    </span>
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-sm border border-zinc-200/80 dark:border-white/10 shrink-0">
+                        <img src="{{ asset('images/logo-did.png') }}" alt="Logo PT DID Grup" class="w-full h-full object-contain">
+                    </div>
+                    <div class="leading-tight">
+                        <div class="text-base font-bold tracking-tight text-zinc-900 dark:text-white">
+                            PT <span class="text-[#E5192E]">DID</span> Grup
+                        </div>
+                        <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+                            SPK Armada
+                        </div>
+                    </div>
                 </a>
                 <button @click="sidebarOpen = false" class="lg:hidden text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -127,11 +133,20 @@
             <nav class="px-4 py-2 space-y-1.5">
                 <!-- 1. Dashboard -->
                 <a href="{{ route('dashboard') }}"
-                   class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('dashboard') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
+                   class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('dashboard') || request()->routeIs('drilldown.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
                     <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
                     </svg>
                     <span>Dashboard</span>
+                </a>
+
+                <!-- 2. Insight & Analisis AI -->
+                <a href="{{ route('insight.index') }}"
+                   class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('insight.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                    <span>Insight & Analisis</span>
                 </a>
 
                 <!-- 2. Master Armada & Penyewa -->
@@ -181,13 +196,11 @@
             </nav>
         </div>
 
-        <!-- Bottom Promo / Info Card (Persis Kartu Kiri Bawah di Gambar Contoh) -->
+        <!-- Bottom Promo / Info Card -->
         <div class="p-4">
             <div class="promo-glow-card rounded-2xl p-4 text-white border border-white/10 shadow-xl relative overflow-hidden">
-                <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center text-[#E5192E] shadow-md mb-3">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
-                    </svg>
+                <div class="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md mb-3">
+                    <img src="{{ asset('images/logo-did.png') }}" alt="Logo PT DID Grup" class="w-full h-full object-contain">
                 </div>
                 <div class="font-bold text-sm tracking-tight">PT DID Grup Indonesia</div>
                 <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">
@@ -258,8 +271,8 @@
                 </button>
 
                 <!-- Avatar Badge -->
-                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#E5192E] to-rose-500 text-white font-bold text-xs flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-[#1C1C21]">
-                    DID
+                <div class="w-9 h-9 rounded-full bg-white p-1.5 flex items-center justify-center shadow-sm ring-2 ring-zinc-200 dark:ring-[#26262E]" title="PT DID Grup Indonesia">
+                    <img src="{{ asset('images/logo-did.png') }}" alt="PT DID Grup" class="w-full h-full object-contain">
                 </div>
             </div>
         </header>
