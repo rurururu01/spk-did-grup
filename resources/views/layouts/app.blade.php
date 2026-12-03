@@ -270,9 +270,42 @@
                     </svg>
                 </button>
 
-                <!-- Avatar Badge -->
-                <div class="w-9 h-9 rounded-full bg-white p-1.5 flex items-center justify-center shadow-sm ring-2 ring-zinc-200 dark:ring-[#26262E]" title="PT DID Grup Indonesia">
-                    <img src="{{ asset('images/logo-did.png') }}" alt="PT DID Grup" class="w-full h-full object-contain">
+                <!-- User Profile Dropdown & Tombol Logout Aman -->
+                <div class="relative" x-data="{ userMenu: false }">
+                    <button type="button"
+                            @click="userMenu = !userMenu"
+                            class="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-zinc-100/90 dark:bg-[#16161B] border border-zinc-200/80 dark:border-[#24242C] hover:border-[#E5192E] transition">
+                        <div class="w-7 h-7 rounded-full bg-white p-1 flex items-center justify-center shadow-xs shrink-0">
+                            <img src="{{ asset('images/logo-did.png') }}" alt="PT DID Grup" class="w-full h-full object-contain">
+                        </div>
+                        <span class="hidden sm:inline text-xs font-semibold text-zinc-700 dark:text-zinc-200 max-w-[130px] truncate">
+                            {{ auth()->user()->name ?? 'Admin' }}
+                        </span>
+                        <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div x-show="userMenu" x-cloak
+                         @click.away="userMenu = false"
+                         x-transition
+                         class="absolute right-0 mt-2 w-60 rounded-2xl bg-white dark:bg-[#141417] border border-zinc-200 dark:border-[#26262E] shadow-xl py-2 z-50">
+                        <div class="px-4 py-2.5 border-b border-zinc-200/70 dark:border-[#222227]">
+                            <div class="text-xs font-bold text-zinc-900 dark:text-white truncate">{{ auth()->user()->name ?? 'Admin' }}</div>
+                            <div class="text-[11px] font-mono text-zinc-400 truncate">{{ auth()->user()->email ?? '' }}</div>
+                        </div>
+                        <form method="POST" action="{{ route('logout') }}" class="p-2">
+                            @csrf
+                            <button type="submit"
+                                    class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                                </svg>
+                                <span>Keluar (Logout)</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </header>

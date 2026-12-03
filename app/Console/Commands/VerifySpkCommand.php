@@ -108,7 +108,34 @@ class VerifySpkCommand extends Command
         );
 
         $this->newLine();
-        $this->comment('5. Verifikasi Render Halaman Web (HTTP Status Check):');
+        $this->comment('5. Verifikasi Autentikasi & Render Halaman Web (HTTP Status Check):');
+        $routeChecks = [];
+
+        // Cek akses guest ke / harus redirect (HTTP 302) ke /login
+        \Illuminate\Support\Facades\Auth::logout();
+        $guestRes = app()->handle(\Illuminate\Http\Request::create('/', 'GET'));
+        $routeChecks[] = [
+            '/ (Guest)',
+            'HTTP ' . $guestRes->getStatusCode(),
+            '-',
+            $guestRes->getStatusCode() === 302 ? 'OK (Redirect Login)' : 'ERROR',
+        ];
+
+        // Cek halaman /login
+        $loginRes = app()->handle(\Illuminate\Http\Request::create('/login', 'GET'));
+        $routeChecks[] = [
+            '/login',
+            'HTTP ' . $loginRes->getStatusCode(),
+            number_format(strlen($loginRes->getContent()), 0, ',', '.') . ' bytes',
+            $loginRes->getStatusCode() === 200 ? 'OK' : 'ERROR',
+        ];
+
+        // Autentikasi sebagai admin resmi untuk cek halaman terproteksi
+        $admin = \App\Models\User::where('email', 'admindid@gmail.com')->first();
+        if ($admin) {
+            \Illuminate\Support\Facades\Auth::login($admin);
+        }
+
         $firstPenyewaId = Penyewa::value('id') ?? 1;
         $firstKendaraanId = Kendaraan::value('id') ?? 1;
         $firstTransaksiId = Transaksi::value('id') ?? 1;
@@ -129,7 +156,6 @@ class VerifySpkCommand extends Command
             '/topsis/print',
         ];
 
-        $routeChecks = [];
         foreach ($endpoints as $uri) {
             $request = \Illuminate\Http\Request::create($uri, 'GET');
             $response = app()->handle($request);

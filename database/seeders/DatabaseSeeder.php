@@ -25,6 +25,9 @@ class DatabaseSeeder extends Seeder
         }
 
         DB::transaction(function () use ($csvPath) {
+            // 0. Seed Akun Admin Resmi PT DID Grup Indonesia
+            $this->call(AdminUserSeeder::class);
+
             // 1. Seed 5 Kriteria Default
             $kriteriasData = [
                 [
