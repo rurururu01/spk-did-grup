@@ -105,11 +105,11 @@
             </div>
 
             <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-4">
-                <div class="text-xs font-semibold text-rose-500">C4 — Recency (Cost)</div>
-                <div class="mt-2 text-lg font-bold font-mono text-rose-500 tabular-nums">
-                    {{ $rankingRow['C4'] }} Hari
+                <div class="text-xs font-semibold text-emerald-500">C4 — Kontinuitas (Benefit)</div>
+                <div class="mt-2 text-lg font-bold font-mono text-emerald-500 tabular-nums">
+                    {{ $rankingRow['C4'] }} / 6 Bulan
                 </div>
-                <div class="mt-2 text-[11px] text-zinc-400">Order terakhir: {{ $rankingRow['tgl_order_terakhir'] }}</div>
+                <div class="mt-2 text-[11px] text-zinc-400">Rata-rata: {{ number_format($avgMetrics['C4'], 1) }} Bulan</div>
             </div>
 
             <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-4">
@@ -118,6 +118,25 @@
                     {{ number_format($rankingRow['C5'], 2) }} / 4.00
                 </div>
                 <div class="mt-2 text-[11px] text-zinc-400">Rata-rata: {{ number_format($avgMetrics['C5'], 2) }}</div>
+            </div>
+        </div>
+
+        <!-- Kartu Rincian Program Reward & Tarif Khusus Penyewa -->
+        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-[#E5192E]">Hak Reward Periode Berikutnya ({{ $rankingRow['tier']['kode'] }} — {{ $rankingRow['tier']['nama'] }})</div>
+                <div class="text-sm font-semibold text-zinc-900 dark:text-white mt-1">{{ $rankingRow['tier']['reward_summary'] }}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono">
+                <span class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A20] border border-zinc-200 dark:border-[#26262E]">
+                    Reborn: <strong class="text-zinc-900 dark:text-white">Rp {{ number_format($rankingRow['tier']['rates']['Innova Reborn'], 0, ',', '.') }}/hr</strong>
+                </span>
+                <span class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A20] border border-zinc-200 dark:border-[#26262E]">
+                    Zenix G: <strong class="text-zinc-900 dark:text-white">Rp {{ number_format($rankingRow['tier']['rates']['Zenix G'], 0, ',', '.') }}/hr</strong>
+                </span>
+                <span class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A20] border border-zinc-200 dark:border-[#26262E]">
+                    Zenix Q: <strong class="text-zinc-900 dark:text-white">Rp {{ number_format($rankingRow['tier']['rates']['Zenix Q'], 0, ',', '.') }}/hr</strong>
+                </span>
             </div>
         </div>
     @endif

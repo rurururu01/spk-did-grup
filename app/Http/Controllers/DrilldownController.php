@@ -26,29 +26,29 @@ class DrilldownController extends Controller
         $endDate = (string) $request->query('end_date', '2026-09-30');
         $kategori = (string) $request->query('kategori', 'Semua');
 
-        $topsis = $this->spkService->calculateTopsis($startDate, $endDate, $kategori);
+        $topsis = $this->spkService->calculateTopsis($startDate, $endDate, $kategori, 50);
         $allRankings = $topsis['rankings'];
         $totalAllOmzet = array_sum(array_column($allRankings, 'C1'));
 
         $tierMeta = [
             'tier1' => [
-                'title' => 'Tier 1 — VIP Lock Unit Peak Season & Bebas DP',
-                'subtitle' => 'Penyewa Peringkat 1 sampai 5 dengan kontribusi tertinggi terhadap PT DID Grup Indonesia',
+                'title' => 'Tier 1 — VIP Utama (Potongan Rp100.000/hr & Penawaran Kontrak)',
+                'subtitle' => 'Penyewa Peringkat #1 sampai #5 yang berhak menerima reward potongan Rp100.000/hari (maks. 2 order terbaru) dan prioritas kontrak jangka panjang',
                 'filter' => fn ($r) => $r['rank'] <= 5,
             ],
             'tier2' => [
-                'title' => 'Tier 2 — Prioritas Booking Harian',
-                'subtitle' => 'Penyewa Peringkat 6 sampai 20 dengan performa stabil dan repeat order tinggi',
-                'filter' => fn ($r) => $r['rank'] >= 6 && $r['rank'] <= 20,
+                'title' => 'Tier 2 — Penyewa Loyal (Potongan Rp50.000/hr)',
+                'subtitle' => 'Penyewa Peringkat #6 sampai #15 yang berhak menerima reward potongan Rp50.000/hari untuk maksimal 2 kali order terbaru',
+                'filter' => fn ($r) => $r['rank'] >= 6 && $r['rank'] <= 15,
             ],
             'tier3' => [
-                'title' => 'Tier 3 — Reguler (Standar DP & First-Come First-Served)',
-                'subtitle' => 'Penyewa Peringkat di atas 20 dengan frekuensi atau nilai transaksi reguler',
-                'filter' => fn ($r) => $r['rank'] > 20,
+                'title' => 'Tier 3 — Reguler (Tarif Standar Normal)',
+                'subtitle' => 'Penyewa Peringkat #16 sampai #50 dengan penerapan tarif standar normal (Reborn Rp450rb, Zenix G Rp600rb, Zenix Q Rp800rb)',
+                'filter' => fn ($r) => $r['rank'] > 15,
             ],
             'all' => [
-                'title' => 'Seluruh Alternatif Penyewa (Tier 1, 2 & 3)',
-                'subtitle' => 'Daftar lengkap penyewa aktif pada periode evaluasi beserta posisi peringkat TOPSIS',
+                'title' => 'Seluruh 50 Alternatif Utama (Tier 1, 2 & 3)',
+                'subtitle' => 'Daftar lengkap 50 penyewa utama (A1–A50) pada periode evaluasi beserta peringkat TOPSIS dan hak reward',
                 'filter' => fn ($r) => true,
             ],
         ];
@@ -244,10 +244,15 @@ class DrilldownController extends Controller
         $endDate = (string) $request->query('end_date', '2026-09-30');
         $kategori = (string) $request->query('kategori', 'Semua');
 
-        $topsis = $this->spkService->calculateTopsis($startDate, $endDate, 'Semua');
+        $topsis = $this->spkService->calculateTopsis($startDate, $endDate, 'Semua', 50);
         $allRankings = $topsis['rankings'];
 
         $rankingRow = collect($allRankings)->firstWhere('penyewa_id', $penyewa->id);
+        if (! $rankingRow) {
+            // Jika penyewa berada di luar Top 50, ambil skor dari evaluasi keseluruhan 99 penyewa
+            $fullTopsis = $this->spkService->calculateTopsis($startDate, $endDate, 'Semua', null);
+            $rankingRow = collect($fullTopsis['rankings'])->firstWhere('penyewa_id', $penyewa->id);
+        }
 
         // Rata-rata kriteria seluruh penyewa untuk perbandingan
         $countAll = max(1, count($allRankings));
@@ -293,10 +298,10 @@ class DrilldownController extends Controller
             ->orderByDesc('total_omzet')
             ->get();
 
-        // Tentukan Tier asal untuk Breadcrumb Level 2
+        // Tentukan Tier asal untuk Breadcrumb Level 2 (Tier 1: #1-#5, Tier 2: #6-#15, Tier 3: >15)
         $rank = $rankingRow['rank'] ?? 99;
-        $tierSlug = $rank <= 5 ? 'tier1' : ($rank <= 20 ? 'tier2' : 'tier3');
-        $tierLabel = $rank <= 5 ? 'Tier 1 (VIP)' : ($rank <= 20 ? 'Tier 2 (Prioritas)' : 'Tier 3 (Reguler)');
+        $tierSlug = $rank <= 5 ? 'tier1' : ($rank <= 15 ? 'tier2' : 'tier3');
+        $tierLabel = $rank <= 5 ? 'Tier 1 (VIP Utama)' : ($rank <= 15 ? 'Tier 2 (Penyewa Loyal)' : 'Tier 3 (Reguler)');
 
         return view('drilldown.penyewa', [
             'penyewa' => $penyewa,
@@ -413,11 +418,11 @@ class DrilldownController extends Controller
         $shareUnitPct = $unitTotalOmzet > 0 ? round(($transaksi->total_harga / $unitTotalOmzet) * 100, 2) : 0;
 
         // Peringkat TOPSIS penyewa saat ini untuk Breadcrumb Level 2 & 3
-        $topsis = $this->spkService->calculateTopsis($startDate, $endDate, 'Semua');
+        $topsis = $this->spkService->calculateTopsis($startDate, $endDate, 'Semua', 50);
         $rankingRow = collect($topsis['rankings'])->firstWhere('penyewa_id', $transaksi->penyewa_id);
         $rank = $rankingRow['rank'] ?? 99;
-        $tierSlug = $rank <= 5 ? 'tier1' : ($rank <= 20 ? 'tier2' : 'tier3');
-        $tierLabel = $rank <= 5 ? 'Tier 1 (VIP)' : ($rank <= 20 ? 'Tier 2 (Prioritas)' : 'Tier 3 (Reguler)');
+        $tierSlug = $rank <= 5 ? 'tier1' : ($rank <= 15 ? 'tier2' : 'tier3');
+        $tierLabel = $rank <= 5 ? 'Tier 1 (VIP Utama)' : ($rank <= 15 ? 'Tier 2 (Penyewa Loyal)' : 'Tier 3 (Reguler)');
 
         // Transaksi lain oleh penyewa yang sama di bulan yang sama (konteks)
         $relatedTransaksis = Transaksi::with('kendaraan')

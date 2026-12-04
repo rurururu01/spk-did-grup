@@ -78,4 +78,5 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
     // 5. Perhitungan & Laporan Perankingan TOPSIS
     Route::get('/topsis', [TopsisController::class, 'index'])->name('topsis.index');
     Route::get('/topsis/print', [TopsisController::class, 'print'])->name('topsis.print');
+    Route::get('/topsis/export-excel', [TopsisController::class, 'exportExcel'])->name('topsis.export-excel');
 });

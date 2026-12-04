@@ -22,7 +22,7 @@
         </nav>
 
         <div class="flex flex-wrap items-center gap-1.5">
-            @foreach (['all' => 'Semua Tier', 'tier1' => 'Tier 1 (VIP)', 'tier2' => 'Tier 2 (Prioritas)', 'tier3' => 'Tier 3 (Reguler)'] as $slug => $label)
+            @foreach (['all' => 'Semua 50 Alternatif', 'tier1' => 'Tier 1 (VIP #1–#5)', 'tier2' => 'Tier 2 (Loyal #6–#15)', 'tier3' => 'Tier 3 (Reguler #16–#50)'] as $slug => $label)
                 <a href="{{ route('drilldown.tier', array_merge(['tier' => $slug], $filterParams)) }}"
                    class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition {{ $tierKey === $slug ? 'bg-[#E5192E] text-white border-[#E5192E]' : 'bg-white dark:bg-[#141417] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-[#24242C] hover:border-[#E5192E]' }}">
                     {{ $label }}
@@ -89,7 +89,7 @@
                         <th class="py-3.5 px-5 text-right">C1 (Omzet)</th>
                         <th class="py-3.5 px-4 text-center">C2 (Durasi)</th>
                         <th class="py-3.5 px-4 text-center">C3 (Frek)</th>
-                        <th class="py-3.5 px-4 text-center text-rose-500">C4 (Recency)</th>
+                        <th class="py-3.5 px-4 text-center text-emerald-500">C4 (Bln Aktif)</th>
                         <th class="py-3.5 px-4 text-center">C5 (Indeks)</th>
                         <th class="py-3.5 px-5 text-right">Skor Preferensi</th>
                         <th class="py-3.5 px-5 text-right">Level 3</th>
@@ -117,7 +117,7 @@
                             </td>
                             <td class="py-3 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C2'] }} hr</td>
                             <td class="py-3 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C3'] }}x</td>
-                            <td class="py-3 px-4 text-center font-mono text-xs font-bold text-rose-500 tabular-nums">{{ $row['C4'] }} hr</td>
+                            <td class="py-3 px-4 text-center font-mono text-xs font-bold text-emerald-500 tabular-nums">{{ $row['C4'] }} bln</td>
                             <td class="py-3 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ number_format($row['C5'], 2) }}</td>
                             <td class="py-3 px-5 text-right font-mono text-xs font-bold text-zinc-900 dark:text-white tabular-nums">
                                 {{ number_format($row['v_i'], 6) }}

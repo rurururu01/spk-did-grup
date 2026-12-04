@@ -5,21 +5,24 @@ namespace App\Http\Controllers;
 use App\Services\AhpTopsisService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TopsisController extends Controller
 {
     /**
-     * Menampilkan halaman Perhitungan Transparan Step-by-Step TOPSIS & Simulasi Sensitivitas
+     * Menampilkan halaman Perhitungan Transparan Step-by-Step TOPSIS & Simulasi Sensitivitas (dengan Spearman Rho)
      */
     public function index(Request $request, AhpTopsisService $service): View
     {
         $startDate = (string) $request->query('start_date', '2026-04-01');
         $endDate = (string) $request->query('end_date', '2026-09-30');
         $kategori = (string) $request->query('kategori', 'Semua');
+        $scope = (string) $request->query('scope', '50');
+        $limit = $scope === 'all' ? null : 50;
 
-        $topsis = $service->calculateTopsis($startDate, $endDate, $kategori);
+        $topsis = $service->calculateTopsis($startDate, $endDate, $kategori, $limit);
 
-        // Siapkan payload ringan untuk Simulasi Sensitivitas Real-time (Alpine.js)
+        // Siapkan payload ringan untuk Simulasi Sensitivitas Real-time (Alpine.js + Korelasi Spearman)
         $simKriterias = [];
         foreach ($topsis['kriterias'] as $k) {
             $kode = $k->kode;
@@ -27,7 +30,7 @@ class TopsisController extends Controller
                 'kode' => $kode,
                 'nama' => $k->nama_kriteria,
                 'atribut' => $k->atribut,
-                'weight' => round($topsis['ahp']['weights'][$kode] ?? (float) $k->bobot_ahp, 6),
+                'weight' => $topsis['ahp']['weights'][$kode] ?? (float) $k->bobot_ahp,
             ];
         }
 
@@ -47,6 +50,7 @@ class TopsisController extends Controller
             'startDate' => $startDate,
             'endDate' => $endDate,
             'kategori' => $kategori,
+            'scope' => $scope,
             'topsis' => $topsis,
             'ahp' => $topsis['ahp'],
             'kriterias' => $topsis['kriterias'],
@@ -63,17 +67,86 @@ class TopsisController extends Controller
         $startDate = (string) $request->query('start_date', '2026-04-01');
         $endDate = (string) $request->query('end_date', '2026-09-30');
         $kategori = (string) $request->query('kategori', 'Semua');
+        $scope = (string) $request->query('scope', '50');
+        $limit = $scope === 'all' ? null : 50;
 
-        $topsis = $service->calculateTopsis($startDate, $endDate, $kategori);
+        $topsis = $service->calculateTopsis($startDate, $endDate, $kategori, $limit);
 
         return view('topsis.print', [
             'startDate' => $startDate,
             'endDate' => $endDate,
             'kategori' => $kategori,
+            'scope' => $scope,
             'topsis' => $topsis,
             'ahp' => $topsis['ahp'],
             'kriterias' => $topsis['kriterias'],
             'rankings' => $topsis['rankings'],
+        ]);
+    }
+
+    /**
+     * Export Laporan Pemeringkatan TOPSIS ke format Excel-ready CSV (UTF-8 BOM)
+     */
+    public function exportExcel(Request $request, AhpTopsisService $service): StreamedResponse
+    {
+        $startDate = (string) $request->query('start_date', '2026-04-01');
+        $endDate = (string) $request->query('end_date', '2026-09-30');
+        $kategori = (string) $request->query('kategori', 'Semua');
+        $scope = (string) $request->query('scope', '50');
+        $limit = $scope === 'all' ? null : 50;
+
+        $topsis = $service->calculateTopsis($startDate, $endDate, $kategori, $limit);
+        $filename = 'Laporan_SPK_AHP_TOPSIS_PT_DID_Grup_' . $startDate . '_sd_' . $endDate . '.csv';
+
+        return response()->streamDownload(function () use ($topsis, $startDate, $endDate, $kategori) {
+            $out = fopen('php://output', 'w');
+            // UTF-8 BOM agar Microsoft Excel langsung membaca karakter & kolom dengan rapi
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, ['LAPORAN PEMERINGKATAN PENYEWA LOYAL UNTUK PEMBERIAN REWARD & PENAWARAN KONTRAK — PT DID GRUP INDONESIA']);
+            fputcsv($out, ['Periode Evaluasi', "{$startDate} s/d {$endDate}", 'Segmen', $kategori, 'CR AHP', number_format($topsis['ahp']['cr'], 6)]);
+            fputcsv($out, []);
+
+            // Header Tabel Ranking
+            fputcsv($out, [
+                'Peringkat',
+                'Kode Alternatif',
+                'Nama Penyewa',
+                'Kategori Segmen',
+                'C1 Omzet (Rp)',
+                'C2 Durasi (Hari)',
+                'C3 Frekuensi (Kali)',
+                'C4 Kontinuitas (Bulan)',
+                'C5 Indeks Armada',
+                'Jarak Ideal Positif (D+)',
+                'Jarak Ideal Negatif (D-)',
+                'Skor Preferensi (Vi)',
+                'Tier Reward',
+                'Kebijakan Potongan & Kontrak',
+            ]);
+
+            foreach ($topsis['rankings'] as $row) {
+                fputcsv($out, [
+                    $row['rank'],
+                    $row['kode_alternatif'],
+                    $row['nama_penyewa'],
+                    $row['kategori_penyewa'],
+                    $row['C1'],
+                    $row['C2'],
+                    $row['C3'],
+                    $row['C4'],
+                    number_format($row['C5'], 2, '.', ''),
+                    number_format($row['d_plus'], 6, '.', ''),
+                    number_format($row['d_minus'], 6, '.', ''),
+                    number_format($row['v_i'], 6, '.', ''),
+                    $row['tier']['kode'] . ' — ' . $row['tier']['nama'],
+                    $row['tier']['reward_summary'],
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 }

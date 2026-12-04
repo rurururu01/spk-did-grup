@@ -108,7 +108,7 @@
                             Masuk ke Dashboard SPK
                         </h1>
                         <p class="text-xs text-zinc-400 mt-1">
-                            Sistem Pendukung Keputusan Prioritas Penyewa Armada
+                            Pemeringkatan Penyewa Loyal untuk Pemberian Reward & Kontrak
                         </p>
                     </div>
                 </div>

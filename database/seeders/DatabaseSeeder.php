@@ -28,41 +28,41 @@ class DatabaseSeeder extends Seeder
             // 0. Seed Akun Admin Resmi PT DID Grup Indonesia
             $this->call(AdminUserSeeder::class);
 
-            // 1. Seed 5 Kriteria Default
+            // 1. Seed 5 Kriteria Default (100% BENEFIT sesuai Revisi Laporan Akhir Kelompok 8)
             $kriteriasData = [
                 [
                     'kode' => 'C1',
                     'nama_kriteria' => 'Total Pendapatan (Omzet)',
                     'atribut' => 'benefit',
-                    'bobot_ahp' => 0.401730,
+                    'bobot_ahp' => 0.401733,
                     'is_active' => true,
                 ],
                 [
                     'kode' => 'C2',
                     'nama_kriteria' => 'Total Durasi Sewa',
                     'atribut' => 'benefit',
-                    'bobot_ahp' => 0.244233,
+                    'bobot_ahp' => 0.244200,
                     'is_active' => true,
                 ],
                 [
                     'kode' => 'C3',
                     'nama_kriteria' => 'Frekuensi Order',
                     'atribut' => 'benefit',
-                    'bobot_ahp' => 0.137317,
+                    'bobot_ahp' => 0.137330,
                     'is_active' => true,
                 ],
                 [
                     'kode' => 'C4',
-                    'nama_kriteria' => 'Recency (Jeda Order Terakhir)',
-                    'atribut' => 'cost',
-                    'bobot_ahp' => 0.137317,
+                    'nama_kriteria' => 'Kontinuitas Bulan Aktif',
+                    'atribut' => 'benefit',
+                    'bobot_ahp' => 0.137330,
                     'is_active' => true,
                 ],
                 [
                     'kode' => 'C5',
                     'nama_kriteria' => 'Indeks Kelas Armada',
                     'atribut' => 'benefit',
-                    'bobot_ahp' => 0.079403,
+                    'bobot_ahp' => 0.079408,
                     'is_active' => true,
                 ],
             ];
@@ -75,7 +75,7 @@ class DatabaseSeeder extends Seeder
                 );
             }
 
-            // 2. Seed Matriks Perbandingan Berpasangan Default (AHP Pairwise Matrix)
+            // 2. Seed Matriks Perbandingan Berpasangan Default (AHP Pairwise Matrix — CR = 0.007393)
             $pairwiseMatrix = [
                 [1,    2,      3,   3,   4],
                 [0.5,  1,      2,   2,   3],
@@ -98,20 +98,18 @@ class DatabaseSeeder extends Seeder
                 }
             }
 
-            // 3. Baca CSV & Seed Kendaraan (13 unit), Penyewa (99 alternatif), dan Transaksi (653 baris)
+            // 3. Baca CSV & Seed Kendaraan (13 unit), Penyewa (99 unik), dan Transaksi (653 baris)
             $handle = fopen($csvPath, 'r');
             if ($handle === false) {
                 throw new RuntimeException("Gagal membuka file CSV: {$csvPath}");
             }
 
-            // Baca baris header dan hapus BOM UTF-8 jika ada
             $header = fgetcsv($handle);
             if ($header !== false && isset($header[0])) {
                 $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
             }
 
             while (($row = fgetcsv($handle)) !== false) {
-                // Lewati baris kosong
                 if (empty($row) || count($row) < 12) {
                     continue;
                 }
@@ -140,9 +138,9 @@ class DatabaseSeeder extends Seeder
                 );
 
                 $penyewa = Penyewa::firstOrCreate(
-                    ['kode_alternatif' => $kodeAlternatif],
+                    ['nama_penyewa' => $namaPenyewa],
                     [
-                        'nama_penyewa' => $namaPenyewa,
+                        'kode_alternatif' => $kodeAlternatif,
                         'kategori_penyewa' => $kategoriPenyewa,
                     ]
                 );
@@ -161,6 +159,30 @@ class DatabaseSeeder extends Seeder
             }
 
             fclose($handle);
+
+            // 4. Urutkan ulang kode_alternatif A1..A99 berdasarkan Omzet (C1) tertinggi
+            //    agar A1..A50 100% identik dengan Tabel 4.4 Laporan Akhir Kelompok 8
+            $orderedPenyewaIds = DB::table('penyewas')
+                ->leftJoin('transaksis', 'penyewas.id', '=', 'transaksis.penyewa_id')
+                ->select('penyewas.id', DB::raw('COALESCE(SUM(transaksis.total_harga), 0) as total_omzet'), DB::raw('COALESCE(SUM(transaksis.durasi_hari), 0) as total_durasi'))
+                ->groupBy('penyewas.id')
+                ->orderByDesc('total_omzet')
+                ->orderByDesc('total_durasi')
+                ->orderBy('penyewas.id')
+                ->pluck('penyewas.id');
+
+            // Hindari bentrok unique constraint kode_alternatif saat re-indexing
+            foreach ($orderedPenyewaIds as $idx => $penyewaId) {
+                DB::table('penyewas')
+                    ->where('id', $penyewaId)
+                    ->update(['kode_alternatif' => 'TMP_' . ($idx + 1)]);
+            }
+
+            foreach ($orderedPenyewaIds as $idx => $penyewaId) {
+                DB::table('penyewas')
+                    ->where('id', $penyewaId)
+                    ->update(['kode_alternatif' => 'A' . ($idx + 1)]);
+            }
         });
     }
 }

@@ -80,9 +80,10 @@ class VerifySpkCommand extends Command
         $this->info(sprintf('   - Consistency Ratio  : %.6f -> %s', $ahp['cr'], $statusKonsistensi));
 
         $this->newLine();
-        $this->comment('4. Hasil Perankingan TOPSIS — TOP 5 PENYEWA PRIORITAS (2026-04-01 s/d 2026-09-30):');
-        $topsis = $service->calculateTopsis('2026-04-01', '2026-09-30', 'Semua');
+        $this->comment('4. Hasil Perankingan TOPSIS — TOP 5 TIER 1 VIP (50 Alternatif Utama, 100% Benefit):');
+        $topsis = $service->calculateTopsis('2026-04-01', '2026-09-30', 'Semua', 50);
         $top5 = array_slice($topsis['rankings'], 0, 5);
+        $lastRank = end($topsis['rankings']);
 
         $topRows = [];
         foreach ($top5 as $row) {
@@ -94,7 +95,7 @@ class VerifySpkCommand extends Command
                 'Rp ' . number_format($row['C1'], 0, ',', '.'),
                 $row['C2'] . ' hr',
                 $row['C3'] . 'x',
-                $row['C4'] . ' hr',
+                $row['C4'] . ' bln',
                 number_format($row['C5'], 2),
                 number_format($row['d_plus'], 6),
                 number_format($row['d_minus'], 6),
@@ -102,8 +103,25 @@ class VerifySpkCommand extends Command
             ];
         }
 
+        if ($lastRank) {
+            $topRows[] = [
+                '#' . $lastRank['rank'],
+                $lastRank['kode_alternatif'],
+                $lastRank['nama_penyewa'],
+                $lastRank['kategori_penyewa'],
+                'Rp ' . number_format($lastRank['C1'], 0, ',', '.'),
+                $lastRank['C2'] . ' hr',
+                $lastRank['C3'] . 'x',
+                $lastRank['C4'] . ' bln',
+                number_format($lastRank['C5'], 2),
+                number_format($lastRank['d_plus'], 6),
+                number_format($lastRank['d_minus'], 6),
+                number_format($lastRank['v_i'], 6),
+            ];
+        }
+
         $this->table(
-            ['Rank', 'Kode', 'Nama Penyewa', 'Kategori', 'C1 (Omzet)', 'C2 (Durasi)', 'C3 (Frek)', 'C4 (Recency)', 'C5 (Indeks)', 'D+', 'D-', 'Skor V_i'],
+            ['Rank', 'Kode', 'Nama Penyewa', 'Kategori', 'C1 (Omzet)', 'C2 (Durasi)', 'C3 (Frek)', 'C4 (Bln Aktif)', 'C5 (Indeks)', 'D+', 'D-', 'Skor V_i'],
             $topRows
         );
 

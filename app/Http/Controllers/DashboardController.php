@@ -17,8 +17,8 @@ class DashboardController extends Controller
         $endDate = (string) $request->query('end_date', '2026-09-30');
         $kategori = (string) $request->query('kategori', 'Semua');
 
-        // Perhitungan AHP & TOPSIS sesuai filter
-        $topsis = $service->calculateTopsis($startDate, $endDate, $kategori);
+        // Perhitungan AHP & TOPSIS sesuai filter (50 Alternatif Utama sesuai Laporan Akhir Kelompok 8)
+        $topsis = $service->calculateTopsis($startDate, $endDate, $kategori, 50);
         $ahp = $topsis['ahp'];
         $rankings = $topsis['rankings'];
 
@@ -31,7 +31,7 @@ class DashboardController extends Controller
             ->orderByDesc('skor_unit')
             ->get();
 
-        // Query transaksi terfilter untuk KPI 3, KPI 4, dan Grafik Tren Bulanan
+        // Query transaksi terfilter untuk KPI 2, KPI 3, KPI 4, dan Grafik Tren Bulanan
         $transaksiQuery = Transaksi::query()
             ->join('penyewas', 'transaksis.penyewa_id', '=', 'penyewas.id')
             ->whereBetween('transaksis.tanggal_start', [$startDate, $endDate]);
@@ -40,8 +40,9 @@ class DashboardController extends Controller
             $transaksiQuery->where('penyewas.kategori_penyewa', $kategori);
         }
 
-        // KPI 2: Total Penyewa Unik pada periode & segmen terpilih
-        $totalPenyewaUnik = count($rankings);
+        // KPI 2: Jumlah Alternatif Utama (50) & Total Penyewa Unik Bersih (99)
+        $totalAlternatifUtama = count($rankings);
+        $totalPenyewaUnik = (int) (clone $transaksiQuery)->distinct('transaksis.penyewa_id')->count('transaksis.penyewa_id');
 
         // KPI 3 & 4: Total Order, Total Durasi Sewa, dan Total Pendapatan (Omzet)
         $kpiTransaksi = (clone $transaksiQuery)
@@ -89,11 +90,11 @@ class DashboardController extends Controller
         // Tabel Ringkasan Top 5 Penyewa Prioritas
         $top5 = array_slice($rankings, 0, 5);
 
-        // Hitung distribusi Tier
+        // Hitung distribusi Tier Reward (Tier 1: #1-#5, Tier 2: #6-#15, Tier 3: #16-#50)
         $tierCounts = [
             'tier1' => count(array_filter($rankings, fn ($r) => $r['rank'] <= 5)),
-            'tier2' => count(array_filter($rankings, fn ($r) => $r['rank'] >= 6 && $r['rank'] <= 20)),
-            'tier3' => count(array_filter($rankings, fn ($r) => $r['rank'] > 20)),
+            'tier2' => count(array_filter($rankings, fn ($r) => $r['rank'] >= 6 && $r['rank'] <= 15)),
+            'tier3' => count(array_filter($rankings, fn ($r) => $r['rank'] > 15)),
         ];
 
         return view('dashboard', [
@@ -103,6 +104,7 @@ class DashboardController extends Controller
             'totalArmadaAktif' => $totalArmadaAktif,
             'totalArmadaAll' => $totalArmadaAll,
             'armadaPerKelas' => $armadaPerKelas,
+            'totalAlternatifUtama' => $totalAlternatifUtama,
             'totalPenyewaUnik' => $totalPenyewaUnik,
             'totalOrder' => $totalOrder,
             'totalHari' => $totalHari,

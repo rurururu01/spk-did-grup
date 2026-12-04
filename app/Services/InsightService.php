@@ -11,49 +11,59 @@ class InsightService
 {
     public function __construct(
         protected AhpTopsisService $spkService
-    ) {
-    }
+    ) {}
 
     /**
      * Menghasilkan insight analitik lengkap 100% lokal (deterministik dari database)
-     * tanpa bergantung pada API eksternal.
+     * berbasis 5 kriteria Full Benefit (C1-C5) dan 50 alternatif utama sesuai Laporan Akhir Kelompok 8.
      */
     public function generateAnalytics(
         string $startDate = '2026-04-01',
         string $endDate = '2026-09-30',
         string $kategori = 'Semua'
     ): array {
-        $topsis = $this->spkService->calculateTopsis($startDate, $endDate, $kategori);
+        // Evaluasi 50 alternatif utama sesuai Laporan Akhir Kelompok 8
+        $topsis = $this->spkService->calculateTopsis($startDate, $endDate, $kategori, 50);
         $rankings = $topsis['rankings'];
         $ahp = $topsis['ahp'];
 
-        $totalPenyewa = count($rankings);
-        $totalOmzet = array_sum(array_column($rankings, 'C1'));
-        $totalHari = array_sum(array_column($rankings, 'C2'));
-        $totalOrder = array_sum(array_column($rankings, 'C3'));
+        // Total keseluruhan periode (termasuk seluruh 99 penyewa unik)
+        $allTxSummary = Transaksi::query()
+            ->join('penyewas', 'transaksis.penyewa_id', '=', 'penyewas.id')
+            ->whereBetween('transaksis.tanggal_start', [$startDate, $endDate])
+            ->when($kategori !== 'Semua' && $kategori !== '', fn ($q) => $q->where('penyewas.kategori_penyewa', $kategori))
+            ->selectRaw('COUNT(DISTINCT transaksis.penyewa_id) as total_penyewa_unik, COUNT(transaksis.id) as total_order, COALESCE(SUM(transaksis.durasi_hari), 0) as total_hari, COALESCE(SUM(transaksis.total_harga), 0) as total_omzet')
+            ->first();
 
-        // 1. Analisis Pareto (Konsentrasi Omzet Top 5 & Top 20)
+        $totalPenyewaEvaluasi = count($rankings);
+        $totalPenyewaUnik = (int) ($allTxSummary->total_penyewa_unik ?? $totalPenyewaEvaluasi);
+        $totalOmzet = (float) ($allTxSummary->total_omzet ?? array_sum(array_column($rankings, 'C1')));
+        $totalHari = (int) ($allTxSummary->total_hari ?? array_sum(array_column($rankings, 'C2')));
+        $totalOrder = (int) ($allTxSummary->total_order ?? array_sum(array_column($rankings, 'C3')));
+
+        // 1. Analisis Pareto (Konsentrasi Omzet Tier 1 Top 5 & Penerima Reward Top 15)
         $top5 = array_slice($rankings, 0, 5);
-        $top20 = array_slice($rankings, 0, 20);
+        $top15 = array_slice($rankings, 0, 15);
         $omzetTop5 = array_sum(array_column($top5, 'C1'));
-        $omzetTop20 = array_sum(array_column($top20, 'C1'));
+        $omzetTop15 = array_sum(array_column($top15, 'C1'));
 
         $paretoTop5Pct = $totalOmzet > 0 ? round(($omzetTop5 / $totalOmzet) * 100, 1) : 0.0;
-        $paretoTop20Pct = $totalOmzet > 0 ? round(($omzetTop20 / $totalOmzet) * 100, 1) : 0.0;
+        $paretoTop15Pct = $totalOmzet > 0 ? round(($omzetTop15 / $totalOmzet) * 100, 1) : 0.0;
 
-        // 2. Deteksi Risiko Churn (Penyewa bernilai tinggi namun Recency C4 >= 30 hari)
-        $churnRisks = [];
+        // 2. Deteksi Pelanggan Potensial dengan Kontinuitas Bulan Aktif Rendah (C4 <= 3 bulan)
+        //    (Omzet tinggi >= Rp 8jt atau peringkat <= 25 tetapi baru aktif <= 3 bulan dari 6 bulan)
+        $lowContinuityRisks = [];
         foreach ($rankings as $row) {
-            $isHighValue = ($row['rank'] <= 25) || ($row['C1'] >= 10000000);
-            if ($isHighValue && $row['C4'] >= 30) {
-                $severity = $row['C4'] >= 60 ? 'Tinggi' : 'Sedang';
+            $isHighValue = ($row['rank'] <= 25) || ($row['C1'] >= 8000000);
+            if ($isHighValue && $row['C4'] <= 3) {
+                $severity = $row['C4'] <= 2 ? 'Tinggi' : 'Sedang';
                 $action = $row['rank'] <= 5
-                    ? 'Prioritas VIP: Hubungi langsung oleh manajer akun & tawarkan lock unit bebas DP untuk order berikutnya.'
-                    : ($row['C4'] >= 60
-                        ? 'Win-back Campaign: Kirim penawaran khusus pelanggan lama karena jeda sewa sudah melewati 2 bulan.'
-                        : 'Follow-up Proaktif: Cek kebutuhan armada bulan depan sebelum berpindah ke kompetitor.');
+                    ? 'Prioritas Kontrak Tier 1: Tawarkan kontrak penyewaan rutin bulanan + reward Rp100.000/hari agar aktif penuh 6 bulan.'
+                    : ($row['C4'] <= 2
+                        ? 'Aktivasi Retensi: Penyewa bernilai besar namun baru aktif ' . $row['C4'] . ' bulan; kirim promo penawaran berulang.'
+                        : 'Jaga Kontinuitas: Jadwalkan follow-up bulanan untuk mengonversi dari penyewa musiman menjadi pelanggan loyal rutin.');
 
-                $churnRisks[] = [
+                $lowContinuityRisks[] = [
                     'penyewa_id' => $row['penyewa_id'],
                     'rank' => $row['rank'],
                     'kode_alternatif' => $row['kode_alternatif'],
@@ -62,7 +72,7 @@ class InsightService
                     'omzet' => $row['C1'],
                     'durasi' => $row['C2'],
                     'frekuensi' => $row['C3'],
-                    'recency' => $row['C4'],
+                    'kontinuitas' => $row['C4'],
                     'tgl_order_terakhir' => $row['tgl_order_terakhir'],
                     'v_i' => $row['v_i'],
                     'severity' => $severity,
@@ -70,15 +80,15 @@ class InsightService
                 ];
             }
         }
-        usort($churnRisks, fn($a, $b) => $b['omzet'] <=> $a['omzet']);
+        usort($lowContinuityRisks, fn ($a, $b) => $b['omzet'] <=> $a['omzet']);
 
-        // 3. Peluang Upselling Kelas Armada (Durasi >= 15 hari / Omzet >= 8jt tetapi C5 <= 2.30)
+        // 3. Peluang Upselling Kelas Armada (Durasi >= 15 hari / Omzet >= 8jt tetapi C5 <= 2.35)
         $upsellOpportunities = [];
         foreach ($rankings as $row) {
             if (($row['C2'] >= 15 || $row['C1'] >= 8000000) && $row['C5'] <= 2.35) {
                 $targetKelas = $row['C5'] < 1.8 ? 'Innova Reborn / Zenix G' : 'Innova Zenix G / Zenix Q';
                 $avgTarifSaatIni = $row['C2'] > 0 ? round($row['C1'] / $row['C2']) : 0;
-                $estimasiKenaikan = (int) round($row['C2'] * 125000); // Estimasi selisih tarif upgrade ~Rp 125rb/hari
+                $estimasiKenaikan = (int) round($row['C2'] * 125000);
 
                 $upsellOpportunities[] = [
                     'penyewa_id' => $row['penyewa_id'],
@@ -96,7 +106,7 @@ class InsightService
                 ];
             }
         }
-        usort($upsellOpportunities, fn($a, $b) => $b['durasi'] <=> $a['durasi']);
+        usort($upsellOpportunities, fn ($a, $b) => $b['durasi'] <=> $a['durasi']);
 
         // 4. Performa & Utilisasi Armada (13 Unit)
         $totalDaysInPeriod = max(1, (int) Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1);
@@ -104,7 +114,7 @@ class InsightService
         $unitStats = Kendaraan::query()
             ->leftJoin('transaksis', function ($join) use ($startDate, $endDate) {
                 $join->on('kendaraans.id', '=', 'transaksis.kendaraan_id')
-                    ->whereBetween('transaksis.tanggal_start', [$startDate, $endDate]);
+                     ->whereBetween('transaksis.tanggal_start', [$startDate, $endDate]);
             })
             ->leftJoin('penyewas', 'transaksis.penyewa_id', '=', 'penyewas.id')
             ->when($kategori !== 'Semua' && $kategori !== '', function ($q) use ($kategori) {
@@ -151,29 +161,38 @@ class InsightService
             : 0.0;
 
         $topUnit = $unitStats[0] ?? null;
-        $underutilizedUnits = array_values(array_filter($unitStats, fn($u) => $u['utilisasi_pct'] < $avgUtilisasi));
-        usort($underutilizedUnits, fn($a, $b) => $a['utilisasi_pct'] <=> $b['utilisasi_pct']);
+        $underutilizedUnits = array_values(array_filter($unitStats, fn ($u) => $u['utilisasi_pct'] < $avgUtilisasi));
+        usort($underutilizedUnits, fn ($a, $b) => $a['utilisasi_pct'] <=> $b['utilisasi_pct']);
 
-        // 5. Perbandingan Segmen B2B vs B2C
-        $b2bRows = array_filter($rankings, fn($r) => $r['kategori_penyewa'] === 'Perusahaan / Instansi / Agen');
-        $b2cRows = array_filter($rankings, fn($r) => $r['kategori_penyewa'] === 'Perorangan');
+        // 5. Perbandingan Segmen B2B vs B2C (dari seluruh transaksi periode)
+        $segRows = Transaksi::query()
+            ->join('penyewas', 'transaksis.penyewa_id', '=', 'penyewas.id')
+            ->whereBetween('transaksis.tanggal_start', [$startDate, $endDate])
+            ->selectRaw('penyewas.kategori_penyewa, COUNT(DISTINCT penyewas.id) as jumlah_penyewa, COUNT(transaksis.id) as orders, COALESCE(SUM(transaksis.durasi_hari), 0) as durasi, COALESCE(SUM(transaksis.total_harga), 0) as omzet')
+            ->groupBy('penyewas.kategori_penyewa')
+            ->get()
+            ->keyBy('kategori_penyewa');
 
-        $omzetB2B = array_sum(array_column($b2bRows, 'C1'));
-        $omzetB2C = array_sum(array_column($b2cRows, 'C1'));
-        $countB2B = count($b2bRows);
-        $countB2C = count($b2cRows);
+        $b2b = $segRows->get('Perusahaan / Instansi / Agen');
+        $b2c = $segRows->get('Perorangan');
+
+        $omzetB2B = (float) ($b2b->omzet ?? 0);
+        $omzetB2C = (float) ($b2c->omzet ?? 0);
+        $countB2B = (int) ($b2b->jumlah_penyewa ?? 0);
+        $countB2C = (int) ($b2c->jumlah_penyewa ?? 0);
+        $totalSegOmzet = max(1, $omzetB2B + $omzetB2C);
 
         $segmentComparison = [
             'b2b' => [
                 'count' => $countB2B,
                 'omzet' => $omzetB2B,
-                'share_pct' => $totalOmzet > 0 ? round(($omzetB2B / $totalOmzet) * 100, 1) : 0,
+                'share_pct' => round(($omzetB2B / $totalSegOmzet) * 100, 2),
                 'avg_omzet' => $countB2B > 0 ? round($omzetB2B / $countB2B) : 0,
             ],
             'b2c' => [
                 'count' => $countB2C,
                 'omzet' => $omzetB2C,
-                'share_pct' => $totalOmzet > 0 ? round(($omzetB2C / $totalOmzet) * 100, 1) : 0,
+                'share_pct' => round(($omzetB2C / $totalSegOmzet) * 100, 2),
                 'avg_omzet' => $countB2C > 0 ? round($omzetB2C / $countB2C) : 0,
             ],
         ];
@@ -226,32 +245,32 @@ class InsightService
         // 7. Key Takeaways (Ringkasan Poin Otomatis Tanpa AI)
         $autoHighlights = [];
 
-        if ($totalPenyewa > 0 && isset($top5[0])) {
+        if ($totalPenyewaEvaluasi > 0 && isset($top5[0])) {
             $autoHighlights[] = [
-                'tag' => 'Konsentrasi Pareto',
+                'tag' => 'Konsentrasi Pareto & Reward',
                 'tone' => 'crimson',
-                'judul' => "Top 5 Penyewa Menyumbang {$paretoTop5Pct}% Total Omzet",
-                'deskripsi' => "Hanya 5 penyewa Tier 1 (dipimpin {$top5[0]['nama_penyewa']} dengan skor Vi " . number_format($top5[0]['v_i'], 4) . ") menghasilkan Rp " . number_format($omzetTop5, 0, ',', '.') . " dari total Rp " . number_format($totalOmzet, 0, ',', '.') . ". Top 20 menyumbang {$paretoTop20Pct}% omzet.",
+                'judul' => "Top 5 Tier 1 VIP Menyumbang {$paretoTop5Pct}% Total Omzet",
+                'deskripsi' => "Lima penerima reward Tier 1 (potongan Rp100.000/hr maks. 2 order & kontrak, dipimpin {$top5[0]['nama_penyewa']} dengan skor " . number_format($top5[0]['v_i'], 6) . ") menghasilkan Rp " . number_format($omzetTop5, 0, ',', '.') . ". Gabungan Tier 1 & Tier 2 (Top 15) menyumbang {$paretoTop15Pct}% omzet.",
             ];
         }
 
-        if (count($churnRisks) > 0) {
-            $topRisk = $churnRisks[0];
+        if (count($lowContinuityRisks) > 0) {
+            $topRisk = $lowContinuityRisks[0];
             $autoHighlights[] = [
-                'tag' => 'Peringatan Churn',
+                'tag' => 'Target Kontrak & Kontinuitas',
                 'tone' => 'amber',
-                'judul' => count($churnRisks) . ' Pelanggan Bernilai Tinggi Mulai Pasif (Jeda >= 30 Hari)',
-                'deskripsi' => "Perhatian utama pada {$topRisk['nama_penyewa']} (Peringkat #{$topRisk['rank']}, omzet Rp " . number_format($topRisk['omzet'], 0, ',', '.') . ") yang tercatat belum bertransaksi lagi selama {$topRisk['recency']} hari sejak {$topRisk['tgl_order_terakhir']}.",
+                'judul' => count($lowContinuityRisks) . ' Penyewa Omzet Tinggi Baru Aktif <= 3 Bulan',
+                'deskripsi' => "Contoh utama: {$topRisk['nama_penyewa']} (Peringkat #{$topRisk['rank']}, omzet Rp " . number_format($topRisk['omzet'], 0, ',', '.') . ") baru aktif {$topRisk['kontinuitas']} dari 6 bulan. Sangat potensial ditawari kontrak jangka panjang agar kontinuitas sewa meningkat ke 6 bulan penuh.",
             ];
         }
 
         if (count($upsellOpportunities) > 0) {
             $topUpsell = $upsellOpportunities[0];
             $autoHighlights[] = [
-                'tag' => 'Peluang Upselling',
+                'tag' => 'Peluang Upselling Armada',
                 'tone' => 'emerald',
-                'judul' => "Potensi Upgrade Kelas Armada pada {$topUpsell['nama_penyewa']}",
-                'deskripsi' => "{$topUpsell['nama_penyewa']} mencatat durasi sewa {$topUpsell['durasi']} hari dengan rata-rata indeks unit " . number_format($topUpsell['indeks_c5'], 2) . ". Penawaran paket upgrade ke {$topUpsell['target_upgrade']} berpotensi meningkatkan margin sewa.",
+                'judul' => "Potensi Upgrade Kelas Unit pada {$topUpsell['nama_penyewa']}",
+                'deskripsi' => "{$topUpsell['nama_penyewa']} mencatat durasi {$topUpsell['durasi']} hari dengan indeks kelas unit " . number_format($topUpsell['indeks_c5'], 2) . ". Penawaran upgrade ke {$topUpsell['target_upgrade']} dengan insentif potongan reward berpotensi meningkatkan margin sewa.",
             ];
         }
 
@@ -259,10 +278,13 @@ class InsightService
             $autoHighlights[] = [
                 'tag' => 'Puncak Permintaan',
                 'tone' => 'blue',
-                'judul' => "Bulan {$peakMonth['periode']} Menjadi Peak Season Tertinggi",
+                'judul' => "Bulan {$peakMonth['periode']} Menjadi Puncak Transaksi",
                 'deskripsi' => "Mencatat omzet Rp " . number_format($peakMonth['omzet'], 0, ',', '.') . " ({$peakMonth['orders']} order, {$peakMonth['durasi']} hari sewa). Utilisasi rata-rata 13 unit armada sepanjang periode mencapai {$avgUtilisasi}%.",
             ];
         }
+
+        // Hitung jumlah penyewa yang aktif penuh 6 bulan (C4 = 6)
+        $full6MonthsCount = count(array_filter($rankings, fn ($r) => $r['C4'] >= 6));
 
         return [
             'period' => [
@@ -272,20 +294,22 @@ class InsightService
                 'total_days' => $totalDaysInPeriod,
             ],
             'summary' => [
-                'total_penyewa' => $totalPenyewa,
+                'total_penyewa' => $totalPenyewaEvaluasi,
+                'total_penyewa_unik' => $totalPenyewaUnik,
                 'total_omzet' => $totalOmzet,
                 'total_hari' => $totalHari,
                 'total_order' => $totalOrder,
                 'omzet_top5' => $omzetTop5,
-                'omzet_top20' => $omzetTop20,
+                'omzet_top15' => $omzetTop15,
                 'pareto_top5_pct' => $paretoTop5Pct,
-                'pareto_top20_pct' => $paretoTop20Pct,
+                'pareto_top15_pct' => $paretoTop15Pct,
+                'full_6_months_count' => $full6MonthsCount,
                 'avg_utilisasi' => $avgUtilisasi,
                 'cr_ahp' => $ahp['cr'],
                 'ahp_consistent' => $ahp['is_consistent'],
             ],
             'highlights' => $autoHighlights,
-            'churn_risks' => $churnRisks,
+            'low_continuity_risks' => $lowContinuityRisks,
             'upsell_opportunities' => $upsellOpportunities,
             'unit_stats' => $unitStats,
             'top_unit' => $topUnit,
@@ -300,7 +324,7 @@ class InsightService
     }
 
     /**
-     * Memeriksa apakah Gemini API Key sudah terpasang di konfigurasi (.env)
+     * Memeriksa apakah API Key AI sudah terpasang di konfigurasi (.env)
      */
     public function isGeminiConfigured(): bool
     {
@@ -308,8 +332,8 @@ class InsightService
     }
 
     /**
-     * Mengirim pertanyaan + konteks data riil PT DID Grup ke Google Gemini API (Free Tier).
-     * Jika API key belum diisi, mengembalikan fallback analisis lokal agar aplikasi tetap berjalan lancar.
+     * Mengirim pertanyaan + konteks data riil PT DID Grup ke AI API (Groq / Google AI Studio / Vertex AI).
+     * Jika API key belum diisi atau gagal, mengembalikan fallback analisis lokal agar tetap berjalan lancar.
      */
     public function askGemini(
         string $question,
@@ -332,9 +356,10 @@ class InsightService
 
         $contextText = $this->buildAiContext($analytics);
 
-        $systemPrompt = "Anda adalah Konsultan Analitik Bisnis & Manajemen Armada senior untuk PT DID Grup Indonesia (perusahaan rental mobil 13 unit: Innova Zenix Q, Zenix G, Innova Reborn, Avanza Veloz).\n"
-            . "Jawab pertanyaan pengguna dalam Bahasa Indonesia yang ringkas, terstruktur (gunakan poin bernomor/bullet yang bersih), tajam, dan 100% berdasar data riil berikut. DILARANG mengarang angka di luar data dan DILARANG menggunakan sintaks LaTeX seperti \$V_i\$.\n\n"
-            . "DATA RIIL SISTEM SPK AHP-TOPSIS PT DID GRUP INDONESIA:\n"
+        $systemPrompt = "Anda adalah Konsultan Analitik Bisnis & Manajemen Armada senior untuk PT DID Grup Indonesia (rental mobil 13 unit: 6 Zenix Q, 1 Zenix G, 4 Innova Reborn, 2 Avanza Veloz).\n"
+            . "Sistem SPK menggunakan 5 kriteria 100% BENEFIT (C1 Omzet, C2 Durasi, C3 Frekuensi, C4 Kontinuitas Bulan Aktif 1-6 bulan, C5 Indeks Kelas Armada) pada 50 alternatif utama (A1-A50) untuk menetapkan reward potongan harga Tier 1 (Rp100.000/hr maks 2 order terbaru + kontrak) dan Tier 2 (Rp50.000/hr maks 2 order terbaru).\n"
+            . "Jawab pertanyaan dalam Bahasa Indonesia yang ringkas, terstruktur, dan 100% berdasar data riil berikut. DILARANG mengarang angka di luar data dan DILARANG memakai sintaks LaTeX.\n\n"
+            . "DATA RIIL SPK AHP-TOPSIS PT DID GRUP INDONESIA:\n"
             . $contextText;
 
         $isGroq = str_starts_with($apiKey, 'gsk_');
@@ -348,7 +373,6 @@ class InsightService
         try {
             $httpClient = Http::timeout(25);
 
-            // Di Windows/XAMPP yang belum menyetel curl.cainfo, gunakan CA bundle Git jika tersedia
             $gitCaBundle = 'C:/Program Files/Git/mingw64/etc/ssl/certs/ca-bundle.crt';
             if (PHP_OS_FAMILY === 'Windows' && empty(ini_get('curl.cainfo')) && file_exists($gitCaBundle)) {
                 $httpClient = $httpClient->withOptions(['verify' => $gitCaBundle]);
@@ -378,7 +402,7 @@ class InsightService
                 }
 
                 $text = $response->json('choices.0.message.content');
-                if (!$text) {
+                if (! $text) {
                     return [
                         'mode' => 'error_fallback',
                         'model' => $groqModel,
@@ -422,7 +446,7 @@ class InsightService
             }
 
             $text = $response->json('candidates.0.content.parts.0.text');
-            if (!$text) {
+            if (! $text) {
                 return [
                     'mode' => 'error_fallback',
                     'model' => $model,
@@ -442,7 +466,7 @@ class InsightService
                 'mode' => 'error_fallback',
                 'model' => $model,
                 'answer' => $this->generateLocalFallbackAnswer($question, $analytics),
-                'notice' => 'Tidak dapat menjangkau server Gemini API (' . $e->getMessage() . '). Menampilkan jawaban fallback lokal.',
+                'notice' => 'Tidak dapat menjangkau server AI API (' . $e->getMessage() . '). Menampilkan jawaban fallback lokal.',
             ];
         }
     }
@@ -458,39 +482,32 @@ class InsightService
 
         $lines = [
             "Periode Evaluasi: {$p['start_date']} s/d {$p['end_date']} | Filter Segmen: {$p['kategori']}",
-            "Ringkasan KPI: {$s['total_penyewa']} penyewa unik, {$s['total_order']} order, {$s['total_hari']} hari sewa, Total Omzet Rp " . number_format($s['total_omzet'], 0, ',', '.'),
-            "Konsistensi AHP: CR = " . number_format($s['cr_ahp'], 4) . ($s['ahp_consistent'] ? ' (KONSISTEN <= 0.10)' : ' (TIDAK KONSISTEN)'),
-            "Pareto: Top 5 (Tier 1) menyumbang {$s['pareto_top5_pct']}% omzet (Rp " . number_format($s['omzet_top5'], 0, ',', '.') . "); Top 20 menyumbang {$s['pareto_top20_pct']}% omzet.",
-            "Segmen B2B (Perusahaan/Instansi/Agen): {$seg['b2b']['count']} penyewa, omzet Rp " . number_format($seg['b2b']['omzet'], 0, ',', '.') . " ({$seg['b2b']['share_pct']}%), rata-rata Rp " . number_format($seg['b2b']['avg_omzet'], 0, ',', '.') . "/penyewa.",
-            "Segmen B2C (Perorangan): {$seg['b2c']['count']} penyewa, omzet Rp " . number_format($seg['b2c']['omzet'], 0, ',', '.') . " ({$seg['b2c']['share_pct']}%), rata-rata Rp " . number_format($seg['b2c']['avg_omzet'], 0, ',', '.') . "/penyewa.",
+            "Ringkasan KPI: {$s['total_penyewa']} alternatif utama (dari {$s['total_penyewa_unik']} penyewa unik), {$s['total_order']} order, {$s['total_hari']} hari sewa, Total Omzet Rp " . number_format($s['total_omzet'], 0, ',', '.'),
+            "Konsistensi AHP (100% Benefit): CR = " . number_format($s['cr_ahp'], 6) . ($s['ahp_consistent'] ? ' (KONSISTEN <= 0.10)' : ' (TIDAK KONSISTEN)'),
+            "Pareto: Top 5 (Tier 1 VIP — Potongan Rp100.000/hr maks 2 order & kontrak) menyumbang {$s['pareto_top5_pct']}% omzet (Rp " . number_format($s['omzet_top5'], 0, ',', '.') . "); Top 15 (Tier 1 + Tier 2) menyumbang {$s['pareto_top15_pct']}% omzet.",
+            "Segmen B2B (Perusahaan/Instansi/Agen): {$seg['b2b']['count']} penyewa, omzet Rp " . number_format($seg['b2b']['omzet'], 0, ',', '.') . " ({$seg['b2b']['share_pct']}%).",
+            "Segmen B2C (Perorangan): {$seg['b2c']['count']} penyewa, omzet Rp " . number_format($seg['b2c']['omzet'], 0, ',', '.') . " ({$seg['b2c']['share_pct']}%).",
             "Utilisasi Rata-rata 13 Unit Armada: {$s['avg_utilisasi']}%.",
             "",
-            "TOP 5 PENYEWA PRIORITAS (TOPSIS):",
+            "TOP 5 PENYEWA LOYAL (TIER 1 VIP — POTONGAN Rp100.000/HR MAKS 2 ORDER & PENAWARAN KONTRAK):",
         ];
 
         foreach ($analytics['top5'] as $row) {
             $lines[] = "- #{$row['rank']} {$row['kode_alternatif']} {$row['nama_penyewa']} ({$row['kategori_penyewa']}): Omzet Rp "
-                . number_format($row['C1'], 0, ',', '.') . ", Durasi {$row['C2']} hr, Frek {$row['C3']}x, Recency {$row['C4']} hr, Indeks C5 "
-                . number_format($row['C5'], 2) . ", Skor Vi " . number_format($row['v_i'], 4);
+                . number_format($row['C1'], 0, ',', '.') . ", Durasi {$row['C2']} hr, Frek {$row['C3']}x, Kontinuitas {$row['C4']} bln, Indeks C5 "
+                . number_format($row['C5'], 2) . ", Skor Vi " . number_format($row['v_i'], 6);
         }
 
         $lines[] = "";
-        $lines[] = "TOP 5 PELANGGAN VIP BERISIKO CHURN (Recency >= 30 hari):";
-        foreach (array_slice($analytics['churn_risks'], 0, 5) as $c) {
-            $lines[] = "- #{$c['rank']} {$c['nama_penyewa']}: Omzet Rp " . number_format($c['omzet'], 0, ',', '.') . ", Jeda {$c['recency']} hari (terakhir {$c['tgl_order_terakhir']}), Risiko {$c['severity']}";
+        $lines[] = "TOP 5 PENYEWA OMZET TINGGI DENGAN KONTINUITAS RENDAH (C4 <= 3 BULAN — TARGET KONTRAK):";
+        foreach (array_slice($analytics['low_continuity_risks'], 0, 5) as $c) {
+            $lines[] = "- #{$c['rank']} {$c['nama_penyewa']}: Omzet Rp " . number_format($c['omzet'], 0, ',', '.') . ", Aktif {$c['kontinuitas']}/6 bulan";
         }
 
         $lines[] = "";
         $lines[] = "TOP 5 PELUANG UPSELLING KELAS ARMADA:";
         foreach (array_slice($analytics['upsell_opportunities'], 0, 5) as $u) {
             $lines[] = "- #{$u['rank']} {$u['nama_penyewa']}: Durasi {$u['durasi']} hr, Indeks C5 " . number_format($u['indeks_c5'], 2) . ", Target {$u['target_upgrade']}";
-        }
-
-        $lines[] = "";
-        $lines[] = "TREN BULANAN:";
-        foreach ($analytics['monthly_insights'] as $m) {
-            $mom = $m['mom_pct'] !== null ? " (MoM {$m['mom_pct']}%)" : '';
-            $lines[] = "- {$m['periode']}: Rp " . number_format($m['omzet'], 0, ',', '.') . " ({$m['orders']} order, {$m['durasi']} hr){$mom}";
         }
 
         return implode("\n", $lines);
@@ -503,37 +520,39 @@ class InsightService
     {
         $s = $analytics['summary'];
         $top5 = $analytics['top5'];
-        $churn = array_slice($analytics['churn_risks'], 0, 3);
+        $lowCont = array_slice($analytics['low_continuity_risks'], 0, 3);
         $upsell = array_slice($analytics['upsell_opportunities'], 0, 3);
         $seg = $analytics['segment_comparison'];
 
         $out = [];
-        $out[] = "Ringkasan Analitik PT DID Grup Indonesia ({$analytics['period']['start_date']} s/d {$analytics['period']['end_date']}):";
+        $out[] = "Ringkasan Analitik Pemeringkatan Penyewa Loyal PT DID Grup Indonesia ({$analytics['period']['start_date']} s/d {$analytics['period']['end_date']}):";
         $out[] = "";
-        $out[] = "1. Konsentrasi Pendapatan & Prioritas VIP:";
-        $out[] = "   - Total omzet mencapai Rp " . number_format($s['total_omzet'], 0, ',', '.') . " dari {$s['total_order']} transaksi ({$s['total_hari']} hari sewa) oleh {$s['total_penyewa']} penyewa.";
-        $out[] = "   - Sebanyak 5 penyewa teratas (Tier 1) menyumbang {$s['pareto_top5_pct']}% total omzet. Peringkat #1 ditempati oleh " . ($top5[0]['nama_penyewa'] ?? '-') . " dengan skor preferensi " . number_format($top5[0]['v_i'] ?? 0, 4) . ".";
+        $out[] = "1. Penerima Reward Tier 1 VIP (Potongan Rp100.000/hari maks. 2 order terbaru & Penawaran Kontrak):";
+        $out[] = "   - Total omzet keseluruhan mencapai Rp " . number_format($s['total_omzet'], 0, ',', '.') . " dari {$s['total_order']} transaksi ({$s['total_hari']} hari sewa).";
+        $out[] = "   - Lima penyewa teratas (Tier 1) menyumbang {$s['pareto_top5_pct']}% total omzet, dipimpin oleh " . ($top5[0]['nama_penyewa'] ?? '-') . " (Skor Vi " . number_format($top5[0]['v_i'] ?? 0, 6) . ").";
+        $out[] = "   - Gabungan penerima reward Tier 1 (#1-#5) dan Tier 2 (#6-#15, potongan Rp50.000/hari maks. 2 order) menyumbang {$s['pareto_top15_pct']}% omzet.";
 
-        if (!empty($churn)) {
+        if (! empty($lowCont)) {
             $out[] = "";
-            $out[] = "2. Pelanggan Bernilai Tinggi yang Perlu Segera Di-Follow Up (Risiko Churn):";
-            foreach ($churn as $c) {
-                $out[] = "   - {$c['nama_penyewa']} (Rank #{$c['rank']}, Omzet Rp " . number_format($c['omzet'], 0, ',', '.') . ") sudah jeda {$c['recency']} hari sejak {$c['tgl_order_terakhir']}.";
+            $out[] = "2. Penyewa Omzet Tinggi dengan Kontinuitas Bulanan Rendah (Target Penawaran Kontrak):";
+            foreach ($lowCont as $c) {
+                $out[] = "   - {$c['nama_penyewa']} (Rank #{$c['rank']}, Omzet Rp " . number_format($c['omzet'], 0, ',', '.') . ") baru aktif {$c['kontinuitas']} dari 6 bulan.";
             }
         }
 
-        if (!empty($upsell)) {
+        if (! empty($upsell)) {
             $out[] = "";
             $out[] = "3. Peluang Upselling Kelas Armada:";
             foreach ($upsell as $u) {
-                $out[] = "   - {$u['nama_penyewa']} (Durasi {$u['durasi']} hari, Indeks C5 " . number_format($u['indeks_c5'], 2) . ") direkomendasikan ditawari upgrade ke {$u['target_upgrade']}.";
+                $out[] = "   - {$u['nama_penyewa']} (Durasi {$u['durasi']} hari, Indeks C5 " . number_format($u['indeks_c5'], 2) . ") berpotensi ditawarkan upgrade ke {$u['target_upgrade']}.";
             }
         }
 
         $out[] = "";
-        $out[] = "4. Perbandingan Segmen & Utilisasi:";
-        $out[] = "   - Segmen B2B ({$seg['b2b']['count']} penyewa) menyumbang {$seg['b2b']['share_pct']}% omzet dengan rata-rata Rp " . number_format($seg['b2b']['avg_omzet'], 0, ',', '.') . "/penyewa, sedangkan B2C ({$seg['b2c']['count']} penyewa) menyumbang {$seg['b2c']['share_pct']}% dengan rata-rata Rp " . number_format($seg['b2c']['avg_omzet'], 0, ',', '.') . "/penyewa.";
-        $out[] = "   - Utilisasi rata-rata 13 unit armada berada di angka {$s['avg_utilisasi']}%.";
+        $out[] = "4. Komposisi Segmen & Utilisasi Armada:";
+        $out[] = "   - Perorangan/B2C ({$seg['b2c']['count']} penyewa): Rp " . number_format($seg['b2c']['omzet'], 0, ',', '.') . " ({$seg['b2c']['share_pct']}%).";
+        $out[] = "   - Perusahaan/Instansi/Agen ({$seg['b2b']['count']} penyewa): Rp " . number_format($seg['b2b']['omzet'], 0, ',', '.') . " ({$seg['b2b']['share_pct']}%).";
+        $out[] = "   - Rata-rata utilisasi 13 unit armada mencapai {$s['avg_utilisasi']}%.";
 
         return implode("\n", $out);
     }

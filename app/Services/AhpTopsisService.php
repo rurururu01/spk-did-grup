@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\AhpComparison;
 use App\Models\Kriteria;
 use App\Models\Penyewa;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class AhpTopsisService
@@ -27,20 +26,37 @@ class AhpTopsisService
     ];
 
     /**
-     * 1. Mengambil Matriks Keputusan (X) berdasarkan filter tanggal dan kategori penyewa.
+     * Tarif standar harian armada PT DID Grup Indonesia (sebelum potongan reward)
+     */
+    public const STANDARD_RATES = [
+        'Innova Reborn' => 450000,
+        'Zenix G' => 600000,
+        'Zenix Q' => 800000,
+        'Avanza Veloz' => 350000,
+    ];
+
+    /**
+     * 1. Mengambil Matriks Keputusan (X) berdasarkan filter tanggal, kategori penyewa, dan batas alternatif.
+     *    Default limit = 50 alternatif utama (A1-A50) sesuai Laporan Akhir SPK Kelompok 8.
+     *    Seluruh 5 kriteria (C1-C5) bertipe BENEFIT:
+     *      - C1: Total Pendapatan / Omzet (Rp)
+     *      - C2: Total Durasi Sewa (Hari)
+     *      - C3: Frekuensi Order (Kali)
+     *      - C4: Kontinuitas Bulan Aktif (1-6 Bulan unik)
+     *      - C5: Indeks Kelas Armada (Rata-rata skor unit 1.00-4.00)
      *
-     * @param string $startDate Default '2026-04-01'
-     * @param string $endDate   Default '2026-09-30'
-     * @param string $kategori  Default 'Semua'
+     * @param string   $startDate Default '2026-04-01'
+     * @param string   $endDate   Default '2026-09-30'
+     * @param string   $kategori  Default 'Semua'
+     * @param int|null $limit     Default 50 (null atau 0 untuk semua penyewa aktif)
      * @return array<int, array<string, mixed>>
      */
     public function getDecisionMatrix(
         string $startDate = '2026-04-01',
         string $endDate = '2026-09-30',
-        string $kategori = 'Semua'
+        string $kategori = 'Semua',
+        ?int $limit = 50
     ): array {
-        $evalDate = Carbon::parse($endDate)->startOfDay()->addDay();
-
         $query = Penyewa::query()
             ->select([
                 'penyewas.id as penyewa_id',
@@ -50,6 +66,7 @@ class AhpTopsisService
                 DB::raw('SUM(transaksis.total_harga) as c1_omzet'),
                 DB::raw('SUM(transaksis.durasi_hari) as c2_durasi'),
                 DB::raw('COUNT(transaksis.id) as c3_frekuensi'),
+                DB::raw('COUNT(DISTINCT transaksis.periode_bulan) as c4_kontinuitas'),
                 DB::raw('MAX(transaksis.tanggal_start) as tgl_order_terakhir'),
                 DB::raw('AVG(kendaraans.skor_unit) as c5_indeks_unit'),
             ])
@@ -61,25 +78,27 @@ class AhpTopsisService
             $query->where('penyewas.kategori_penyewa', $kategori);
         }
 
-        $rows = $query
-            ->groupBy(
-                'penyewas.id',
-                'penyewas.kode_alternatif',
-                'penyewas.nama_penyewa',
-                'penyewas.kategori_penyewa'
-            )
-            ->orderByRaw('CAST(SUBSTRING(penyewas.kode_alternatif, 2) AS UNSIGNED) ASC')
-            ->get();
+        $query->groupBy(
+            'penyewas.id',
+            'penyewas.kode_alternatif',
+            'penyewas.nama_penyewa',
+            'penyewas.kategori_penyewa'
+        )
+        ->orderByDesc('c1_omzet')
+        ->orderByDesc('c2_durasi');
+
+        if ($limit !== null && $limit > 0) {
+            $query->limit($limit);
+        }
+
+        $rows = $query->get();
 
         $matrix = [];
         foreach ($rows as $row) {
-            $lastOrderDate = Carbon::parse($row->tgl_order_terakhir)->startOfDay();
-            $recencyDays = (int) round($lastOrderDate->diffInDays($evalDate));
-
             $c1 = (float) $row->c1_omzet;
             $c2 = (int) $row->c2_durasi;
             $c3 = (int) $row->c3_frekuensi;
-            $c4 = $recencyDays;
+            $c4 = (int) $row->c4_kontinuitas;
             $c5 = round((float) $row->c5_indeks_unit, 2);
             $c5Raw = (float) $row->c5_indeks_unit;
 
@@ -127,6 +146,7 @@ class AhpTopsisService
                 'pairwise_matrix' => [],
                 'column_sums' => [],
                 'normalized_matrix' => [],
+                'row_sums_normalized' => [],
                 'weights' => [],
                 'weighted_sums' => [],
                 'consistency_vector' => [],
@@ -154,7 +174,7 @@ class AhpTopsisService
             $pairwiseMatrix[$k1->kode] = [];
             foreach ($kriterias as $k2) {
                 $key = $k1->id . '_' . $k2->id;
-                $val = isset($comparisons[$key]) ? (float) $comparisons[$key]->nilai : ($k1->id === $k2->id ? 1.0 : 1.0);
+                $val = isset($comparisons[$key]) ? (float) $comparisons[$key]->nilai : 1.0;
                 if (abs($val - 0.333333) < 0.000001) {
                     $val = 1.0 / 3.0;
                 } elseif (abs($val - 0.666667) < 0.000001) {
@@ -185,7 +205,7 @@ class AhpTopsisService
             $weights[$k1->kode] = $rowSum / $n;
         }
 
-        // Hitung Weighted Sum Vector (A * W), Consistency Vector, dan Lambda Max
+        // Hitung Weighted Sum Vector (WSV = A * W), Consistency Vector (CV), dan Lambda Max
         $weightedSums = [];
         $consistencyVector = [];
         $sumLambda = 0.0;
@@ -226,27 +246,31 @@ class AhpTopsisService
 
     /**
      * 3. Menghitung seluruh tahapan metode TOPSIS secara transparan.
+     *    Default mengevaluasi 50 alternatif utama (A1-A50) sesuai Laporan Akhir Kelompok 8.
      *
-     * @param string $startDate Default '2026-04-01'
-     * @param string $endDate   Default '2026-09-30'
-     * @param string $kategori  Default 'Semua'
+     * @param string   $startDate Default '2026-04-01'
+     * @param string   $endDate   Default '2026-09-30'
+     * @param string   $kategori  Default 'Semua'
+     * @param int|null $limit     Default 50 (null atau 0 untuk semua penyewa)
      * @return array<string, mixed>
      */
     public function calculateTopsis(
         string $startDate = '2026-04-01',
         string $endDate = '2026-09-30',
-        string $kategori = 'Semua'
+        string $kategori = 'Semua',
+        ?int $limit = 50
     ): array {
         $ahp = $this->calculateAhp();
         $kriterias = $ahp['kriterias'];
         $weights = $ahp['weights'];
 
-        $matrixX = $this->getDecisionMatrix($startDate, $endDate, $kategori);
+        $matrixX = $this->getDecisionMatrix($startDate, $endDate, $kategori, $limit);
 
         if (empty($matrixX) || count($kriterias) === 0) {
             return [
                 'ahp' => $ahp,
                 'kriterias' => $kriterias,
+                'limit' => $limit,
                 'matrix_x' => [],
                 'divisors' => [],
                 'matrix_r' => [],
@@ -257,7 +281,7 @@ class AhpTopsisService
             ];
         }
 
-        // Tahap 1: Hitung Pembagi (Divisors = sqrt(sum(X_ij^2)))
+        // Tahap 1: Hitung Pembagi Euclidean (Divisors = sqrt(sum(X_ij^2)))
         $divisors = [];
         foreach ($kriterias as $k) {
             $kode = $k->kode;
@@ -281,8 +305,6 @@ class AhpTopsisService
                 $kode = $k->kode;
                 $xVal = (float) ($row['values'][$kode] ?? $row[$kode] ?? 0.0);
                 $divisor = $divisors[$kode] > 0 ? $divisors[$kode] : 1.0;
-
-                // Gunakan bobot dari hasil perhitungan AHP atau fallback ke kolom bobot_ahp
                 $weight = $weights[$kode] ?? (float) $k->bobot_ahp;
 
                 $rVal = $xVal / $divisor;
@@ -310,6 +332,7 @@ class AhpTopsisService
         }
 
         // Tahap 4: Solusi Ideal Positif (A+) dan Solusi Ideal Negatif (A-)
+        // (Untuk 5 kriteria default 100% Benefit: A+ = MAX, A- = MIN)
         $idealPositive = [];
         $idealNegative = [];
 
@@ -321,7 +344,6 @@ class AhpTopsisService
                 $idealPositive[$kode] = min($colY);
                 $idealNegative[$kode] = max($colY);
             } else {
-                // benefit
                 $idealPositive[$kode] = max($colY);
                 $idealNegative[$kode] = min($colY);
             }
@@ -376,7 +398,7 @@ class AhpTopsisService
             return (int) substr($a['kode_alternatif'], 1) <=> (int) substr($b['kode_alternatif'], 1);
         });
 
-        // Tambahkan nomor peringkat (rank) dan informasi Tier Prioritas
+        // Tambahkan nomor peringkat (rank) dan informasi Reward Tier
         foreach ($rankings as $index => &$item) {
             $rank = $index + 1;
             $item['rank'] = $rank;
@@ -388,6 +410,7 @@ class AhpTopsisService
         return [
             'ahp' => $ahp,
             'kriterias' => $kriterias,
+            'limit' => $limit,
             'matrix_x' => $matrixX,
             'divisors' => $divisors,
             'matrix_r' => $matrixR,
@@ -399,36 +422,69 @@ class AhpTopsisService
     }
 
     /**
-     * Mengembalikan informasi kebijakan operasional Tier berdasarkan peringkat.
+     * Kebijakan Reward Potongan Harga & Penawaran Kontrak PT DID Grup Indonesia (Bab 2.5 & Bab 6.1):
+     * - Tier 1 (Rank #1-#5): Potongan Rp100.000/hari (maks. 2 order terbaru) + Prioritas Penawaran Kontrak Jangka Panjang
+     * - Tier 2 (Rank #6-#15): Potongan Rp50.000/hari (maks. 2 order terbaru)
+     * - Tier 3 (Rank #16 ke atas): Tarif Standar Normal (tanpa potongan reward khusus)
      *
      * @param int $rank
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     public function getTierInfo(int $rank): array
     {
         if ($rank >= 1 && $rank <= 5) {
             return [
+                'slug' => 'tier1',
                 'kode' => 'Tier 1',
-                'label' => 'Tier 1 — VIP Lock Unit Peak Season & Bebas DP',
-                'short' => 'VIP Lock Unit & Bebas DP',
-                'badge_class' => 'bg-amber-100 text-amber-800 border-amber-300',
+                'nama' => 'VIP Utama',
+                'label' => 'Tier 1 — VIP Utama (Potongan Rp100.000/hr • Maks. 2 Order & Penawaran Kontrak)',
+                'short' => 'Potongan Rp100rb/hr + Kontrak',
+                'reward_summary' => 'Diskon Rp100.000/hari (maks. 2 order terbaru) & penawaran kontrak jangka panjang',
+                'discount_per_day' => 100000,
+                'max_orders' => 2,
+                'rates' => [
+                    'Innova Reborn' => 350000,
+                    'Zenix G' => 500000,
+                    'Zenix Q' => 700000,
+                ],
+                'badge_class' => 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
             ];
         }
 
-        if ($rank >= 6 && $rank <= 20) {
+        if ($rank >= 6 && $rank <= 15) {
             return [
+                'slug' => 'tier2',
                 'kode' => 'Tier 2',
-                'label' => 'Tier 2 — Prioritas Booking Harian',
-                'short' => 'Prioritas Booking Harian',
-                'badge_class' => 'bg-blue-100 text-blue-800 border-blue-300',
+                'nama' => 'Penyewa Loyal',
+                'label' => 'Tier 2 — Penyewa Loyal (Potongan Rp50.000/hr • Maks. 2 Order Terbaru)',
+                'short' => 'Potongan Rp50rb/hr (Maks 2 Order)',
+                'reward_summary' => 'Diskon Rp50.000/hari untuk maksimal 2 kali order terbaru',
+                'discount_per_day' => 50000,
+                'max_orders' => 2,
+                'rates' => [
+                    'Innova Reborn' => 400000,
+                    'Zenix G' => 550000,
+                    'Zenix Q' => 750000,
+                ],
+                'badge_class' => 'bg-blue-500/15 text-blue-500 border-blue-500/20',
             ];
         }
 
         return [
+            'slug' => 'tier3',
             'kode' => 'Tier 3',
-            'label' => 'Tier 3 — Reguler (Standar DP & First-Come First-Served)',
-            'short' => 'Reguler (Standar DP & FCFS)',
-            'badge_class' => 'bg-slate-100 text-slate-700 border-slate-300',
+            'nama' => 'Reguler',
+            'label' => 'Tier 3 — Reguler (Tarif Standar Normal)',
+            'short' => 'Tarif Standar Normal',
+            'reward_summary' => 'Tarif standar normal tanpa potongan reward khusus',
+            'discount_per_day' => 0,
+            'max_orders' => 0,
+            'rates' => [
+                'Innova Reborn' => 450000,
+                'Zenix G' => 600000,
+                'Zenix Q' => 800000,
+            ],
+            'badge_class' => 'bg-zinc-100 dark:bg-[#1E1E24] text-zinc-500 border-zinc-200 dark:border-[#2C2C35]',
         ];
     }
 

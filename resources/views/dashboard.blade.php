@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Analitik SPK')
-@section('page_title', 'Dashboard Prioritas Penyewa Armada')
+@section('title', 'Dashboard Pemeringkatan Penyewa Loyal')
+@section('page_title', 'Pemeringkatan Penyewa Loyal & Pemberian Reward')
 
 @php
     $filterParams = ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori];
@@ -93,22 +93,22 @@
             </div>
         </a>
 
-        <!-- KPI 2: Total Penyewa Unik -> Drill-down Semua Tier -->
+        <!-- KPI 2: 50 Alternatif Utama dari 99 Penyewa Unik -> Drill-down Semua Tier -->
         <a href="{{ route('drilldown.tier', array_merge(['tier' => 'all'], $filterParams)) }}"
            class="group bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] hover:border-[#E5192E] dark:hover:border-[#E5192E] p-5 flex flex-col justify-between transition">
             <div class="flex items-start justify-between gap-2">
                 <div>
-                    <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Alternatif Penyewa</div>
-                    <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Pelanggan unik pada periode aktif</div>
+                    <div class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Alternatif Evaluasi</div>
+                    <div class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Disaring dari {{ $totalPenyewaUnik }} penyewa unik bersih</div>
                 </div>
                 <span class="text-[11px] font-semibold text-zinc-400 group-hover:text-[#E5192E] transition">Detail &rarr;</span>
             </div>
             <div class="mt-6 flex items-baseline gap-2.5">
                 <span class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
-                    {{ $totalPenyewaUnik }}
+                    {{ $totalAlternatifUtama }}
                 </span>
                 <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
-                    {{ $tierCounts['tier1'] }} VIP
+                    {{ $tierCounts['tier1'] + $tierCounts['tier2'] }} Reward
                 </span>
                 <span class="text-xs text-zinc-400 ml-auto truncate max-w-[110px]">{{ $kategori }}</span>
             </div>
@@ -277,11 +277,11 @@
                 </div>
             </div>
 
-            <!-- 3B. Kebijakan Operasional Alokasi (Klik Tier -> Level 2 Daftar Penyewa Tier) -->
+            <!-- 3B. Kebijakan Reward & Penawaran Kontrak (Klik Tier -> Level 2 Daftar Penyewa Tier) -->
             <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-6 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Kebijakan Alokasi Armada</h3>
+                        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Skema Reward & Kontrak</h3>
                         <a href="{{ route('insight.index', $filterParams) }}"
                            class="px-2.5 py-0.5 rounded-full bg-[#E5192E]/10 text-[#E5192E] text-[11px] font-semibold hover:bg-[#E5192E]/20 transition">
                             Buka Insight
@@ -299,14 +299,14 @@
                             </div>
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">VIP Lock Unit & Bebas DP</span>
+                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Potongan Rp100.000/hr + Kontrak</span>
                                     <span class="text-xs text-zinc-400 group-hover:text-[#E5192E]">&rarr;</span>
                                 </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
-                                    <span>Peringkat 1–5</span>
+                                    <span>Rank #1–#5 (Maks 2 Order)</span>
                                     <span>•</span>
                                     <span class="px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-[#1E1E24] border border-zinc-200 dark:border-[#2C2C35] text-zinc-700 dark:text-zinc-300 font-medium">
-                                        {{ $tierCounts['tier1'] }} Penyewa Tier 1
+                                        {{ $tierCounts['tier1'] }} VIP Utama
                                     </span>
                                 </div>
                             </div>
@@ -317,19 +317,19 @@
                            class="flex items-start gap-3.5 p-2.5 -mx-2.5 rounded-xl hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition group">
                             <div class="w-8 h-8 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0 mt-0.5">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                             </div>
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Prioritas Booking Harian</span>
+                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Potongan Rp50.000/hr (Maks 2 Order)</span>
                                     <span class="text-xs text-zinc-400 group-hover:text-[#E5192E]">&rarr;</span>
                                 </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
-                                    <span>Peringkat 6–20</span>
+                                    <span>Rank #6–#15</span>
                                     <span>•</span>
                                     <span class="px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-[#1E1E24] border border-zinc-200 dark:border-[#2C2C35] text-zinc-700 dark:text-zinc-300 font-medium">
-                                        {{ $tierCounts['tier2'] }} Penyewa Tier 2
+                                        {{ $tierCounts['tier2'] }} Penyewa Loyal
                                     </span>
                                 </div>
                             </div>
@@ -345,14 +345,14 @@
                             </div>
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Reguler (Standar DP & FCFS)</span>
+                                    <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#E5192E] transition">Tarif Standar Normal</span>
                                     <span class="text-xs text-zinc-400 group-hover:text-[#E5192E]">&rarr;</span>
                                 </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
-                                    <span>Peringkat &gt; 20</span>
+                                    <span>Rank #16–#50</span>
                                     <span>•</span>
                                     <span class="px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-[#1E1E24] border border-zinc-200 dark:border-[#2C2C35] text-zinc-700 dark:text-zinc-300 font-medium">
-                                        {{ $tierCounts['tier3'] }} Penyewa Tier 3
+                                        {{ $tierCounts['tier3'] }} Reguler
                                     </span>
                                 </div>
                             </div>
@@ -362,7 +362,7 @@
 
                 <a href="{{ route('topsis.index', $filterParams) }}"
                    class="mt-5 block w-full py-2.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-center text-xs font-bold transition shadow-lg shadow-[#E5192E]/25">
-                    Lihat Seluruh Perankingan TOPSIS
+                    Lihat Seluruh 50 Perankingan TOPSIS
                 </a>
             </div>
 
@@ -375,12 +375,12 @@
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Top 5 Penyewa Prioritas Utama (Tier 1 — VIP)</h2>
-                <p class="text-xs text-zinc-400 dark:text-zinc-500">Klik baris penyewa untuk melihat profil detail, breakdown kriteria, hingga riwayat invoice (Drill-Down 4 Tingkat)</p>
+                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Top 5 Penyewa Loyal — Penerima Reward Tier 1 VIP</h2>
+                <p class="text-xs text-zinc-400 dark:text-zinc-500">Berhak atas potongan Rp100.000/hari (maks. 2 order terbaru) & penawaran kontrak jangka panjang — klik baris untuk detail 4 tingkat</p>
             </div>
             <a href="{{ route('drilldown.tier', array_merge(['tier' => 'all'], $filterParams)) }}"
                class="text-xs font-semibold text-[#E5192E] hover:underline">
-                Jelajahi Seluruh {{ $totalPenyewaUnik }} Alternatif &rarr;
+                Jelajahi Seluruh {{ $totalAlternatifUtama }} Alternatif &rarr;
             </a>
         </div>
 
@@ -393,7 +393,7 @@
                         <th class="py-3.5 px-5 text-right">C1 (Omzet)</th>
                         <th class="py-3.5 px-4 text-center">C2 (Durasi)</th>
                         <th class="py-3.5 px-4 text-center">C3 (Frek)</th>
-                        <th class="py-3.5 px-4 text-center">C4 (Recency)</th>
+                        <th class="py-3.5 px-4 text-center">C4 (Bln Aktif)</th>
                         <th class="py-3.5 px-4 text-center">C5 (Indeks)</th>
                         <th class="py-3.5 px-5 text-right">Skor Preferensi (V<sub>i</sub>)</th>
                         <th class="py-3.5 px-5 text-right">Aksi</th>
@@ -420,7 +420,7 @@
                             </td>
                             <td class="py-3.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C2'] }} hr</td>
                             <td class="py-3.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C3'] }}x</td>
-                            <td class="py-3.5 px-4 text-center font-mono text-xs text-rose-500 font-semibold tabular-nums">{{ $row['C4'] }} hr</td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs text-emerald-500 font-semibold tabular-nums">{{ $row['C4'] }} bln</td>
                             <td class="py-3.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ number_format($row['C5'], 2) }}</td>
                             <td class="py-3.5 px-5 text-right">
                                 <div class="inline-flex items-center gap-2.5">

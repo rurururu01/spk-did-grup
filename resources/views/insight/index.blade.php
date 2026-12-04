@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Insight & Analisis Bisnis')
-@section('page_title', 'Insight Analitik & Asisten AI Hybrid')
+@section('title', 'Insight & Analisis Loyalitas')
+@section('page_title', 'Insight Analitik Loyalitas & Asisten AI Hybrid')
 
 @php
     $filterParams = ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori];
@@ -15,11 +15,9 @@
     <!-- Filter Bar Periode & Segmen -->
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-4">
         <form method="GET" action="{{ route('insight.index') }}" class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div>
-                    <div class="text-sm font-bold text-zinc-900 dark:text-white">Mesin Insight Analitik PT DID Grup Indonesia</div>
-                    <div class="text-xs text-zinc-400">Kombinasi Rule-Based Analytics (100% Akurat dari Database) + Opsional Asisten AI Google Gemini</div>
-                </div>
+            <div>
+                <div class="text-sm font-bold text-zinc-900 dark:text-white">Mesin Insight Loyalitas & Reward PT DID Grup Indonesia</div>
+                <div class="text-xs text-zinc-400">Berbasis 5 Kriteria 100% Benefit & 50 Alternatif Utama (Rule-Based Analytics + Opsional AI Hybrid)</div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
@@ -45,20 +43,20 @@
     <!-- 4 Kartu KPI Insight Utama -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5">
-            <div class="text-sm font-semibold text-zinc-900 dark:text-white">Konsentrasi Pareto Top 5</div>
-            <div class="text-xs text-zinc-400 mt-0.5">Porsi omzet 5 penyewa Tier 1</div>
+            <div class="text-sm font-semibold text-zinc-900 dark:text-white">Konsentrasi Pareto Reward</div>
+            <div class="text-xs text-zinc-400 mt-0.5">Porsi omzet Tier 1 (Top 5 VIP)</div>
             <div class="mt-5 flex items-baseline gap-2.5">
                 <span class="text-3xl font-bold font-mono text-zinc-900 dark:text-white tabular-nums">{{ $s['pareto_top5_pct'] }}%</span>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">Top 20: {{ $s['pareto_top20_pct'] }}%</span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">Top 15: {{ $s['pareto_top15_pct'] }}%</span>
             </div>
         </div>
 
         <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5">
-            <div class="text-sm font-semibold text-zinc-900 dark:text-white">VIP Berisiko Churn</div>
-            <div class="text-xs text-zinc-400 mt-0.5">Penyewa bernilai tinggi jeda &ge; 30 hari</div>
+            <div class="text-sm font-semibold text-zinc-900 dark:text-white">Target Kontrak Rutin</div>
+            <div class="text-xs text-zinc-400 mt-0.5">Omzet besar namun aktif &le; 3 bulan</div>
             <div class="mt-5 flex items-baseline gap-2.5">
-                <span class="text-3xl font-bold font-mono text-[#E5192E] tabular-nums">{{ count($analytics['churn_risks']) }}</span>
-                <span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-500 text-[11px] font-bold">Perlu Follow-Up</span>
+                <span class="text-3xl font-bold font-mono text-[#E5192E] tabular-nums">{{ count($analytics['low_continuity_risks']) }}</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-500 text-[11px] font-bold">Aktif 6 Bln: {{ $s['full_6_months_count'] }}</span>
             </div>
         </div>
 
@@ -81,9 +79,7 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         RINGKASAN TEMUAN OTOMATIS (RULE-BASED ENGINE)
-         ========================================== -->
+    <!-- RINGKASAN TEMUAN OTOMATIS -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         @foreach ($analytics['highlights'] as $h)
             <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5 flex flex-col justify-between">
@@ -105,57 +101,53 @@
         @endforeach
     </div>
 
-    <!-- ==========================================
-         PANEL ASISTEN AI HYBRID (GOOGLE GEMINI API GRATIS + FALLBACK LOKAL)
-         ========================================== -->
+    <!-- PANEL ASISTEN AI HYBRID -->
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <h2 class="text-base font-bold text-zinc-900 dark:text-white">Asisten AI Strategi Armada (Hybrid Gemini)</h2>
+                    <h2 class="text-base font-bold text-zinc-900 dark:text-white">Asisten AI Strategi Reward & Kontrak (Hybrid)</h2>
                     @if ($geminiConfigured)
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Gemini API Aktif ({{ $geminiModel }})
+                            API Terkonfigurasi ({{ $geminiModel }})
                         </span>
                     @else
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-bold">
-                            Mode Analitik Lokal (GEMINI_API_KEY Opsional)
+                            Mode Analitik Lokal
                         </span>
                     @endif
                 </div>
                 <p class="text-xs text-zinc-400 mt-1">
-                    Ajukan pertanyaan bisnis atau klik prompt cepat di bawah untuk menghasilkan narasi rekomendasi berbasis data riil PT DID Grup Indonesia.
+                    Klik prompt cepat atau ajukan pertanyaan strategis berbasis hasil pemeringkatan 50 penyewa utama (100% Benefit).
                 </p>
             </div>
         </div>
 
         <div class="p-6 space-y-4">
-            <!-- Tombol Prompt Cepat -->
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs font-medium text-zinc-400 mr-1">Prompt Cepat:</span>
-                <button type="button" @click="askPrompt('Buatkan ringkasan eksekutif performa rental PT DID Grup Indonesia untuk presentasi manajemen.')"
+                <button type="button" @click="askPrompt('Buatkan ringkasan eksekutif hasil pemeringkatan 50 penyewa loyal dan penerima reward Tier 1 & Tier 2 PT DID Grup Indonesia.')"
                         class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] hover:border-[#E5192E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition">
-                    Ringkasan Eksekutif Manajemen
+                    Ringkasan Eksekutif Reward
                 </button>
-                <button type="button" @click="askPrompt('Siapa 3 pelanggan VIP dengan risiko churn tertinggi dan bagaimana langkah follow-up yang paling tepat?')"
+                <button type="button" @click="askPrompt('Siapa penyewa beromzet besar yang kontinuitas bulan aktifnya masih rendah (<= 3 bulan) dan cocok ditawari kontrak jangka panjang?')"
                         class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] hover:border-[#E5192E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition">
-                    Prioritas Follow-Up Risiko Churn
+                    Target Penawaran Kontrak
                 </button>
-                <button type="button" @click="askPrompt('Berikan strategi alokasi 13 unit armada saat peak season agar omzet dan kepuasan pelanggan VIP maksimal.')"
+                <button type="button" @click="askPrompt('Bagaimana dampak pemberian potongan Rp100.000/hari untuk Tier 1 dan Rp50.000/hari untuk Tier 2 (maks 2 order) terhadap retensi pelanggan?')"
                         class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] hover:border-[#E5192E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition">
-                    Strategi Alokasi Peak Season
+                    Evaluasi Dampak Diskon Reward
                 </button>
-                <button type="button" @click="askPrompt('Bandingkan potensi segmen Perusahaan/B2B vs Perorangan/B2C serta rekomendasi peluang upselling kelas armada.')"
+                <button type="button" @click="askPrompt('Bandingkan segmen B2B (Perusahaan/Instansi/Agen) vs B2C (Perorangan) serta peluang upselling kelas armada.')"
                         class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] hover:border-[#E5192E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition">
                     Analisis B2B vs B2C & Upselling
                 </button>
             </div>
 
-            <!-- Form Input Tanya AI -->
             <form @submit.prevent="submitQuestion()" class="flex flex-col sm:flex-row gap-2.5">
                 <input type="text" x-model="question" required
-                       placeholder="Tulis pertanyaan Anda tentang data penyewa, omzet, atau rekomendasi kebijakan armada..."
+                       placeholder="Tulis pertanyaan Anda tentang pemeringkatan penyewa loyal, reward, atau penawaran kontrak..."
                        class="flex-1 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] px-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:border-[#E5192E] outline-none">
                 <button type="submit" :disabled="loading"
                         class="px-6 py-2.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] disabled:opacity-50 text-white text-xs font-bold transition shadow-md shadow-[#E5192E]/25 shrink-0">
@@ -164,7 +156,6 @@
                 </button>
             </form>
 
-            <!-- Area Output Jawaban AI -->
             <div x-show="answer || loading" x-cloak class="rounded-2xl bg-zinc-50 dark:bg-[#18181D] border border-zinc-200 dark:border-[#26262E] p-5 space-y-3">
                 <div class="flex items-center justify-between text-xs">
                     <span class="font-bold text-[#E5192E]" x-text="responseMeta || 'Memproses data PT DID Grup...'"></span>
@@ -176,21 +167,18 @@
                 </div>
 
                 <div x-show="!loading && answer" class="text-sm text-zinc-800 dark:text-zinc-200 whitespace-pre-line leading-relaxed font-sans" x-text="answer"></div>
-
                 <div x-show="!loading && notice" class="pt-3 border-t border-zinc-200 dark:border-[#26262E] text-[11px] text-amber-600 dark:text-amber-400" x-text="notice"></div>
             </div>
         </div>
     </div>
 
-    <!-- ==========================================
-         TAB DETAIL ANALITIK (CHURN RISK, UPSELLING, UTILISASI ARMADA, B2B vs B2C)
-         ========================================== -->
+    <!-- TAB DETAIL ANALITIK -->
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-4 border-b border-zinc-200/70 dark:border-[#222227] flex flex-wrap items-center gap-2">
-            <button type="button" @click="activeTab = 'churn'"
-                    :class="activeTab === 'churn' ? 'bg-[#E5192E] text-white' : 'bg-zinc-100 dark:bg-[#1A1A1F] text-zinc-500'"
+            <button type="button" @click="activeTab = 'kontinuitas'"
+                    :class="activeTab === 'kontinuitas' ? 'bg-[#E5192E] text-white' : 'bg-zinc-100 dark:bg-[#1A1A1F] text-zinc-500'"
                     class="px-4 py-2 rounded-xl text-xs font-bold transition">
-                Risiko Churn VIP ({{ count($analytics['churn_risks']) }})
+                Target Kontrak / Kontinuitas Rendah ({{ count($analytics['low_continuity_risks']) }})
             </button>
             <button type="button" @click="activeTab = 'upsell'"
                     :class="activeTab === 'upsell' ? 'bg-[#E5192E] text-white' : 'bg-zinc-100 dark:bg-[#1A1A1F] text-zinc-500'"
@@ -209,21 +197,21 @@
             </button>
         </div>
 
-        <!-- TAB 1: RISIKO CHURN -->
-        <div x-show="activeTab === 'churn'" class="overflow-x-auto">
+        <!-- TAB 1: TARGET KONTRAK & KONTINUITAS RENDAH -->
+        <div x-show="activeTab === 'kontinuitas'" class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="border-b border-zinc-200/70 dark:border-[#222227] text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                         <th class="py-3.5 px-5 text-center">Rank</th>
                         <th class="py-3.5 px-5">Penyewa</th>
                         <th class="py-3.5 px-5 text-right">Omzet</th>
-                        <th class="py-3.5 px-4 text-center">Jeda (C4)</th>
-                        <th class="py-3.5 px-4 text-center">Tingkat Risiko</th>
-                        <th class="py-3.5 px-5">Rekomendasi Tindak Lanjut</th>
+                        <th class="py-3.5 px-4 text-center">Kontinuitas (C4)</th>
+                        <th class="py-3.5 px-4 text-center">Prioritas</th>
+                        <th class="py-3.5 px-5">Rekomendasi Strategi Kontrak & Reward</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200/60 dark:divide-[#1F1F26] text-sm">
-                    @forelse ($analytics['churn_risks'] as $c)
+                    @forelse ($analytics['low_continuity_risks'] as $c)
                         <tr onclick="window.location='{{ route('drilldown.penyewa', array_merge(['penyewa' => $c['penyewa_id']], $filterParams)) }}'"
                             class="cursor-pointer hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition group">
                             <td class="py-3.5 px-5 text-center font-mono text-xs font-bold text-zinc-700 dark:text-zinc-200">#{{ $c['rank'] }}</td>
@@ -232,12 +220,12 @@
                                     <span class="font-mono text-xs text-[#E5192E] mr-1">{{ $c['kode_alternatif'] }}</span>
                                     {{ $c['nama_penyewa'] }}
                                 </div>
-                                <div class="text-[11px] text-zinc-400">Order terakhir: {{ $c['tgl_order_terakhir'] }} ({{ $c['frekuensi'] }}x sewa)</div>
+                                <div class="text-[11px] text-zinc-400">{{ $c['kategori_penyewa'] }} • {{ $c['durasi'] }} hari ({{ $c['frekuensi'] }}x sewa)</div>
                             </td>
                             <td class="py-3.5 px-5 text-right font-mono text-xs font-bold text-zinc-900 dark:text-white tabular-nums whitespace-nowrap">
                                 Rp {{ number_format($c['omzet'], 0, ',', '.') }}
                             </td>
-                            <td class="py-3.5 px-4 text-center font-mono text-xs font-bold text-rose-500">{{ $c['recency'] }} hr</td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs font-bold text-amber-500">{{ $c['kontinuitas'] }} / 6 bln</td>
                             <td class="py-3.5 px-4 text-center">
                                 <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold {{ $c['severity'] === 'Tinggi' ? 'bg-rose-500/15 text-rose-500' : 'bg-amber-500/15 text-amber-500' }}">
                                     {{ $c['severity'] }}
@@ -247,7 +235,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-8 text-center text-zinc-400">Tidak ditemukan pelanggan VIP dengan risiko churn pada periode ini.</td>
+                            <td colspan="6" class="py-8 text-center text-zinc-400">Seluruh penyewa bernilai tinggi sudah aktif rutin di atas 3 bulan.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -423,7 +411,7 @@
 <script>
     function insightPageApp() {
         return {
-            activeTab: 'churn',
+            activeTab: 'kontinuitas',
             question: '',
             answer: '',
             notice: '',
@@ -463,7 +451,7 @@
                     this.answer = data.answer || 'Tidak ada jawaban yang dikembalikan.';
                     this.notice = data.notice || '';
                     this.responseMeta = data.mode === 'gemini_live'
-                        ? 'Dijawab oleh Google Gemini (' + data.model + ')'
+                        ? 'Dijawab oleh AI (' + data.model + ')'
                         : 'Dijawab oleh Mesin Analitik Lokal (' + (data.model || 'Rule-Based') + ')';
                 } catch (err) {
                     this.answer = 'Terjadi kendala jaringan saat memproses pertanyaan.';

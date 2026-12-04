@@ -174,11 +174,11 @@ class AhpController extends Controller
     {
         DB::transaction(function () use ($service) {
             $defaults = [
-                ['kode' => 'C1', 'nama_kriteria' => 'Total Pendapatan (Omzet)', 'atribut' => 'benefit', 'bobot_ahp' => 0.401730],
-                ['kode' => 'C2', 'nama_kriteria' => 'Total Durasi Sewa', 'atribut' => 'benefit', 'bobot_ahp' => 0.244233],
-                ['kode' => 'C3', 'nama_kriteria' => 'Frekuensi Order', 'atribut' => 'benefit', 'bobot_ahp' => 0.137317],
-                ['kode' => 'C4', 'nama_kriteria' => 'Recency (Jeda Order Terakhir)', 'atribut' => 'cost', 'bobot_ahp' => 0.137317],
-                ['kode' => 'C5', 'nama_kriteria' => 'Indeks Kelas Armada', 'atribut' => 'benefit', 'bobot_ahp' => 0.079403],
+                ['kode' => 'C1', 'nama_kriteria' => 'Total Pendapatan (Omzet)', 'atribut' => 'benefit', 'bobot_ahp' => 0.401733],
+                ['kode' => 'C2', 'nama_kriteria' => 'Total Durasi Sewa', 'atribut' => 'benefit', 'bobot_ahp' => 0.244200],
+                ['kode' => 'C3', 'nama_kriteria' => 'Frekuensi Order', 'atribut' => 'benefit', 'bobot_ahp' => 0.137330],
+                ['kode' => 'C4', 'nama_kriteria' => 'Kontinuitas Bulan Aktif', 'atribut' => 'benefit', 'bobot_ahp' => 0.137330],
+                ['kode' => 'C5', 'nama_kriteria' => 'Indeks Kelas Armada', 'atribut' => 'benefit', 'bobot_ahp' => 0.079408],
             ];
 
             // Hapus kriteria tambahan di luar C1..C5 jika ada

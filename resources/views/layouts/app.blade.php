@@ -204,7 +204,7 @@
                 </div>
                 <div class="font-bold text-sm tracking-tight">PT DID Grup Indonesia</div>
                 <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">
-                    Metode Hybrid AHP & TOPSIS • 13 Unit Armada & 99 Alternatif Penyewa.
+                    Pemeringkatan Penyewa Loyal & Reward • 5 Kriteria Benefit • 50 Alternatif Utama.
                 </p>
                 <a href="{{ route('topsis.print') }}" target="_blank"
                    class="mt-4 block w-full py-2 rounded-xl bg-white/95 hover:bg-white text-zinc-950 text-center text-xs font-bold transition shadow-sm">

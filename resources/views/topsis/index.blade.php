@@ -1,12 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Perhitungan & Perankingan TOPSIS')
-@section('page_title', 'Perhitungan Matematis & Perankingan TOPSIS')
+@section('title', 'Perhitungan & Pemeringkatan TOPSIS')
+@section('page_title', 'Perhitungan Matematis & Pemeringkatan TOPSIS (100% Benefit)')
+
+@php
+    $exportParams = ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori, 'scope' => $scope];
+@endphp
 
 @section('content')
 <div x-data="topsisPageData()" class="space-y-6">
 
-    <!-- Filter Bar & Tombol Simulasi Sensitivitas (Adlytics Style) -->
+    <!-- Filter Bar & Tombol Simulasi Sensitivitas -->
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-4 space-y-4">
         <form x-ref="topsisFilterForm" method="GET" action="{{ route('topsis.index') }}"
               class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -36,9 +40,15 @@
 
                 <select name="kategori"
                         class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] text-xs font-medium text-zinc-800 dark:text-zinc-200 outline-none">
-                    <option value="Semua" {{ $kategori === 'Semua' ? 'selected' : '' }}>Semua Segmen ({{ count($topsis['rankings']) }})</option>
+                    <option value="Semua" {{ $kategori === 'Semua' ? 'selected' : '' }}>Semua Segmen</option>
                     <option value="Perorangan" {{ $kategori === 'Perorangan' ? 'selected' : '' }}>Perorangan (B2C)</option>
                     <option value="Perusahaan / Instansi / Agen" {{ $kategori === 'Perusahaan / Instansi / Agen' ? 'selected' : '' }}>Perusahaan / Instansi / Agen (B2B)</option>
+                </select>
+
+                <select name="scope"
+                        class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] text-xs font-semibold text-zinc-800 dark:text-zinc-200 outline-none">
+                    <option value="50" {{ $scope !== 'all' ? 'selected' : '' }}>50 Alternatif Utama (A1–A50)</option>
+                    <option value="all" {{ $scope === 'all' ? 'selected' : '' }}>Semua Penyewa Aktif (99)</option>
                 </select>
 
                 <button type="submit"
@@ -48,7 +58,7 @@
 
                 <button type="button" @click="openSensitivity = true"
                         class="px-4 py-1.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-bold transition shadow-md shadow-[#E5192E]/25">
-                    Simulasi Sensitivitas Bobot
+                    Simulasi Sensitivitas (Spearman)
                 </button>
             </div>
         </form>
@@ -60,7 +70,7 @@
             <button type="button" @click="activeStep = 'step4'"
                     :class="activeStep === 'step4' ? 'bg-[#E5192E] text-white shadow-md shadow-[#E5192E]/25' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#1C1C22]'"
                     class="px-3.5 py-2 rounded-xl text-xs font-bold transition">
-                Step 4: Hasil Akhir Perankingan (V<sub>i</sub>)
+                Step 4: Hasil Akhir & Reward (V<sub>i</sub>)
             </button>
             <button type="button" @click="activeStep = 'step1'"
                     :class="activeStep === 'step1' ? 'bg-[#E5192E] text-white shadow-md shadow-[#E5192E]/25' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#1C1C22]'"
@@ -98,12 +108,12 @@
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
                 <h2 class="text-base font-bold text-zinc-900 dark:text-white">Step 1 — Matriks Keputusan Awal & Pembagi Normalisasi</h2>
-                <p class="text-xs text-zinc-400 mt-0.5">Nilai agregasi transaksi tiap penyewa pada periode {{ $startDate }} s/d {{ $endDate }}</p>
+                <p class="text-xs text-zinc-400 mt-0.5">Nilai agregasi 5 kriteria (100% Benefit) pada {{ count($topsis['matrix_x']) }} alternatif periode {{ $startDate }} s/d {{ $endDate }}</p>
             </div>
         </div>
 
         <div class="px-6 py-3.5 bg-zinc-50 dark:bg-[#18181D] border-b border-zinc-200/70 dark:border-[#222227] flex flex-wrap items-center justify-between gap-3">
-            <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider">Pembagi Normalisasi:</span>
+            <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider">Pembagi Normalisasi Euclidean:</span>
             <div class="flex flex-wrap items-center gap-2.5">
                 @foreach ($kriterias as $k)
                     <span class="px-3 py-1 rounded-lg bg-white dark:bg-[#141417] border border-zinc-200 dark:border-[#282830] text-xs font-mono">
@@ -122,9 +132,9 @@
                         <th class="py-3 px-5">Nama Penyewa</th>
                         <th class="py-3 px-5">Segmen</th>
                         <th class="py-3 px-5 text-right">C1 (Omzet Rp)</th>
-                        <th class="py-3 px-4 text-center">C2 (Durasi)</th>
+                        <th class="py-3 px-4 text-center">C2 (Durasi Hr)</th>
                         <th class="py-3 px-4 text-center">C3 (Frek)</th>
-                        <th class="py-3 px-4 text-center text-rose-500">C4 (Recency - Cost)</th>
+                        <th class="py-3 px-4 text-center text-emerald-500">C4 (Bln Aktif — Benefit)</th>
                         <th class="py-3 px-4 text-center">C5 (Indeks)</th>
                     </tr>
                 </thead>
@@ -140,7 +150,7 @@
                             </td>
                             <td class="py-2.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C2'] }}</td>
                             <td class="py-2.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C3'] }}</td>
-                            <td class="py-2.5 px-4 text-center font-mono text-xs font-bold text-rose-500 tabular-nums">{{ $row['C4'] }}</td>
+                            <td class="py-2.5 px-4 text-center font-mono text-xs font-bold text-emerald-500 tabular-nums">{{ $row['C4'] }}</td>
                             <td class="py-2.5 px-4 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ number_format($row['C5'], 2) }}</td>
                         </tr>
                     @endforeach
@@ -196,7 +206,7 @@
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227]">
             <h2 class="text-base font-bold text-zinc-900 dark:text-white">Step 3 — Matriks Ternormalisasi Terbobot & Solusi Ideal</h2>
             <p class="text-xs text-zinc-400 mt-0.5">
-                Pada kriteria <strong>Cost (C4)</strong>, Solusi Ideal Positif adalah nilai <strong>MIN</strong> dan Solusi Ideal Negatif adalah nilai <strong>MAX</strong>.
+                Karena seluruh 5 kriteria (C1–C5) bertipe <strong>Benefit</strong>, Solusi Ideal Positif (A+) mengambil nilai <strong>MAX</strong> dan Solusi Ideal Negatif (A-) mengambil nilai <strong>MIN</strong> pada setiap kolom.
             </p>
         </div>
 
@@ -206,7 +216,7 @@
                     <tr class="bg-white dark:bg-[#141417] text-zinc-400 uppercase font-bold">
                         <th class="py-2.5 px-4 text-left border border-zinc-200 dark:border-[#282830]">Solusi Ideal</th>
                         @foreach ($kriterias as $k)
-                            <th class="py-2.5 px-4 text-right border border-zinc-200 dark:border-[#282830] {{ $k->atribut === 'cost' ? 'text-rose-500' : '' }}">
+                            <th class="py-2.5 px-4 text-right border border-zinc-200 dark:border-[#282830] {{ $k->atribut === 'cost' ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400' }}">
                                 {{ $k->kode }} ({{ strtoupper($k->atribut) }})
                             </th>
                         @endforeach
@@ -273,20 +283,26 @@
     </div>
 
     <!-- ==========================================
-         STEP 4: HASIL AKHIR PERANKINGAN TOPSIS
+         STEP 4: HASIL AKHIR PERANKINGAN TOPSIS & PEMBERIAN REWARD
          ========================================== -->
     <div x-show="activeStep === 'step4' || activeStep === 'all'" x-cloak
          class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Hasil Akhir Perankingan TOPSIS</h2>
-                <p class="text-xs text-zinc-400 mt-0.5">Diurutkan berdasarkan skor preferensi tertinggi ke terendah</p>
+                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Hasil Akhir Pemeringkatan Penyewa Loyal & Hak Reward</h2>
+                <p class="text-xs text-zinc-400 mt-0.5">Tier 1 (#1–#5): Potongan Rp100.000/hr maks. 2 order + Kontrak • Tier 2 (#6–#15): Potongan Rp50.000/hr maks. 2 order • Tier 3 (#16+): Standar</p>
             </div>
-            <a href="{{ route('topsis.print', ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
-               target="_blank"
-               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-bold transition shadow-sm shadow-[#E5192E]/25">
-                <span>Cetak / Export PDF</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('topsis.export-excel', $exportParams) }}"
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-xs">
+                    <span>Export Excel (CSV)</span>
+                </a>
+                <a href="{{ route('topsis.print', $exportParams) }}"
+                   target="_blank"
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-bold transition shadow-sm shadow-[#E5192E]/25">
+                    <span>Cetak / Export PDF</span>
+                </a>
+            </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -296,39 +312,40 @@
                         <th class="py-3.5 px-4 text-center">Rank</th>
                         <th class="py-3.5 px-5">Alternatif & Penyewa</th>
                         <th class="py-3.5 px-4 text-right">C1 (Omzet)</th>
-                        <th class="py-3.5 px-3 text-center">C2</th>
-                        <th class="py-3.5 px-3 text-center">C3</th>
-                        <th class="py-3.5 px-3 text-center text-rose-500">C4</th>
+                        <th class="py-3.5 px-3 text-center">C2 (Hr)</th>
+                        <th class="py-3.5 px-3 text-center">C3 (Frek)</th>
+                        <th class="py-3.5 px-3 text-center text-emerald-500">C4 (Bln)</th>
                         <th class="py-3.5 px-3 text-center">C5</th>
                         <th class="py-3.5 px-4 text-right">D<sub>i</sub><sup>+</sup></th>
                         <th class="py-3.5 px-4 text-right">D<sub>i</sub><sup>-</sup></th>
                         <th class="py-3.5 px-5 text-right">Skor V<sub>i</sub></th>
-                        <th class="py-3.5 px-5">Rekomendasi Tier</th>
+                        <th class="py-3.5 px-5">Program Reward & Tier</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200/60 dark:divide-[#1F1F26] text-sm">
                     @forelse ($topsis['rankings'] as $row)
                         <tr x-show="matchesSearch('{{ addslashes($row['kode_alternatif']) }}', '{{ addslashes($row['nama_penyewa']) }}')"
-                            class="hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition">
+                            onclick="window.location='{{ route('drilldown.penyewa', ['penyewa' => $row['penyewa_id'], 'start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}'"
+                            class="cursor-pointer hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition group">
                             <td class="py-3 px-4 text-center">
                                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-mono text-xs font-bold
-                                    {{ $row['rank'] <= 5 ? 'bg-[#E5192E] text-white shadow-sm shadow-[#E5192E]/30' : ($row['rank'] <= 20 ? 'bg-zinc-200 dark:bg-[#262630] text-zinc-900 dark:text-white' : 'bg-zinc-100 dark:bg-[#1C1C22] text-zinc-500') }}">
+                                    {{ $row['rank'] <= 5 ? 'bg-[#E5192E] text-white shadow-sm shadow-[#E5192E]/30' : ($row['rank'] <= 15 ? 'bg-zinc-200 dark:bg-[#262630] text-zinc-900 dark:text-white' : 'bg-zinc-100 dark:bg-[#1C1C22] text-zinc-500') }}">
                                     #{{ $row['rank'] }}
                                 </span>
                             </td>
                             <td class="py-3 px-5">
                                 <div class="flex items-center gap-2">
                                     <span class="font-mono text-xs font-bold text-[#E5192E]">{{ $row['kode_alternatif'] }}</span>
-                                    <span class="font-semibold text-zinc-900 dark:text-white">{{ $row['nama_penyewa'] }}</span>
+                                    <span class="font-semibold text-zinc-900 dark:text-white group-hover:text-[#E5192E] transition">{{ $row['nama_penyewa'] }}</span>
                                 </div>
-                                <div class="text-[11px] text-zinc-400">{{ $row['kategori_penyewa'] }} • Order Terakhir: {{ $row['tgl_order_terakhir'] }}</div>
+                                <div class="text-[11px] text-zinc-400">{{ $row['kategori_penyewa'] }}</div>
                             </td>
                             <td class="py-3 px-4 text-right font-mono text-xs font-semibold text-zinc-800 dark:text-zinc-200 whitespace-nowrap tabular-nums">
                                 Rp {{ number_format($row['C1'], 0, ',', '.') }}
                             </td>
                             <td class="py-3 px-3 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C2'] }}</td>
                             <td class="py-3 px-3 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ $row['C3'] }}</td>
-                            <td class="py-3 px-3 text-center font-mono text-xs font-bold text-rose-500 tabular-nums">{{ $row['C4'] }}</td>
+                            <td class="py-3 px-3 text-center font-mono text-xs font-bold text-emerald-500 tabular-nums">{{ $row['C4'] }} bln</td>
                             <td class="py-3 px-3 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">{{ number_format($row['C5'], 2) }}</td>
                             <td class="py-3 px-4 text-right font-mono text-xs text-zinc-500 tabular-nums">{{ number_format($row['d_plus'], 6) }}</td>
                             <td class="py-3 px-4 text-right font-mono text-xs text-zinc-500 tabular-nums">{{ number_format($row['d_minus'], 6) }}</td>
@@ -342,18 +359,18 @@
                                     </span>
                                 </div>
                             </td>
-                            <td class="py-3 px-5">
+                            <td class="py-3 px-5 whitespace-nowrap">
                                 @if ($row['rank'] <= 5)
                                     <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold">
-                                        Tier 1 — VIP Lock Unit
+                                        Tier 1 — Diskon Rp100rb/hr + Kontrak
                                     </span>
-                                @elseif ($row['rank'] <= 20)
+                                @elseif ($row['rank'] <= 15)
                                     <span class="px-2.5 py-1 rounded-md bg-blue-500/15 text-blue-500 border border-blue-500/20 text-xs font-bold">
-                                        Tier 2 — Prioritas Harian
+                                        Tier 2 — Diskon Rp50rb/hr (Maks 2 Order)
                                     </span>
                                 @else
                                     <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-[#1E1E24] text-zinc-500 text-xs font-medium">
-                                        Tier 3 — Reguler
+                                        Tier 3 — Tarif Standar
                                     </span>
                                 @endif
                             </td>
@@ -368,39 +385,61 @@
         </div>
     </div>
 
-    <!-- MODAL SIMULASI ANALISIS SENSITIVITAS -->
+    <!-- MODAL SIMULASI ANALISIS SENSITIVITAS + KORELASI SPEARMAN -->
     <div x-show="openSensitivity" x-cloak
          class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
         <div @click.away="openSensitivity = false"
              class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200 dark:border-[#26262E] shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
 
-            <div class="px-6 py-4 border-b border-zinc-200 dark:border-[#222227] flex items-center justify-between">
+            <div class="px-6 py-4 border-b border-zinc-200 dark:border-[#222227] flex items-center justify-between gap-4">
                 <div>
-                    <h3 class="font-bold text-base text-zinc-900 dark:text-white">Simulasi Analisis Sensitivitas Bobot Kriteria (What-If Analysis)</h3>
-                    <p class="text-xs text-zinc-400">Geser slider bobot kriteria untuk menguji pergeseran peringkat TOPSIS secara real-time</p>
+                    <h3 class="font-bold text-base text-zinc-900 dark:text-white">Simulasi Analisis Sensitivitas & Korelasi Peringkat Spearman</h3>
+                    <p class="text-xs text-zinc-400">Uji kestabilan peringkat (Bab 6.3) dengan menggeser bobot kriteria atau memilih skenario pengujian resmi</p>
                 </div>
                 <button @click="openSensitivity = false" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
             </div>
 
-            <div class="p-6 overflow-y-auto space-y-6 flex-1">
-                <div class="bg-zinc-50 dark:bg-[#18181D] rounded-2xl border border-zinc-200 dark:border-[#24242C] p-4 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Slider Bobot Simulasi</span>
-                        <button type="button" @click="resetSimWeights()"
-                                class="px-3 py-1 rounded-xl bg-white dark:bg-[#141417] border border-zinc-200 dark:border-[#282830] text-xs font-semibold text-zinc-700 dark:text-zinc-200">
-                            Reset ke Bobot AHP Resmi
-                        </button>
+            <div class="p-6 overflow-y-auto space-y-5 flex-1">
+                <!-- Metrik Spearman & Preset Skenario Bab 6.3 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                    <div class="lg:col-span-5 flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Korelasi Spearman (&rho;)</div>
+                            <div class="text-2xl font-extrabold font-mono text-zinc-900 dark:text-white tabular-nums" x-text="spearmanRho.toFixed(4)"></div>
+                        </div>
+                        <div class="ml-auto text-right text-xs">
+                            <div class="font-mono font-bold text-zinc-700 dark:text-zinc-200">&Sigma;d&sup2; = <span x-text="sumD2"></span></div>
+                            <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold" x-text="spearmanRho >= 0.90 ? 'Sangat Stabil (Robust)' : 'Sensitif'"></div>
+                        </div>
                     </div>
 
+                    <div class="lg:col-span-7 flex flex-wrap items-center justify-end gap-2">
+                        <button type="button" @click="applyScenario('C1', 0.10)"
+                                class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#1E1E24] border border-zinc-200 dark:border-[#2C2C35] hover:border-[#E5192E] text-xs font-bold text-zinc-800 dark:text-zinc-200 transition">
+                            Skenario 1: C1 +0,10
+                        </button>
+                        <button type="button" @click="applyScenario('C4', 0.10)"
+                                class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#1E1E24] border border-zinc-200 dark:border-[#2C2C35] hover:border-[#E5192E] text-xs font-bold text-zinc-800 dark:text-zinc-200 transition">
+                            Skenario 2: C4 (Kontinuitas) +0,10
+                        </button>
+                        <button type="button" @click="resetSimWeights()"
+                                class="px-3.5 py-2 rounded-xl bg-[#E5192E] text-white text-xs font-bold transition">
+                            Reset Bobot AHP Resmi
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slider Bobot -->
+                <div class="bg-zinc-50 dark:bg-[#18181D] rounded-2xl border border-zinc-200 dark:border-[#24242C] p-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         <template x-for="krit in simKriterias" :key="krit.kode">
                             <div class="bg-white dark:bg-[#141417] p-3.5 rounded-xl border border-zinc-200 dark:border-[#24242C]">
                                 <div class="flex items-center justify-between mb-1">
                                     <span class="font-mono text-xs font-bold text-[#E5192E]" x-text="krit.kode"></span>
-                                    <span class="font-mono text-xs font-bold text-zinc-900 dark:text-white" x-text="(normalizedSimWeights[krit.kode] * 100).toFixed(1) + '%'"></span>
+                                    <span class="font-mono text-xs font-bold text-zinc-900 dark:text-white" x-text="(normalizedSimWeights[krit.kode] * 100).toFixed(2) + '%'"></span>
                                 </div>
                                 <div class="text-xs text-zinc-400 truncate mb-2" x-text="krit.nama"></div>
-                                <input type="range" min="0.01" max="1.00" step="0.01"
+                                <input type="range" min="0.01" max="0.90" step="0.01"
                                        x-model.number="krit.simWeight"
                                        @input="recalculateSimulation()"
                                        class="w-full accent-[#E5192E] cursor-pointer">
@@ -409,6 +448,7 @@
                     </div>
                 </div>
 
+                <!-- Tabel Perbandingan Peringkat -->
                 <div class="border border-zinc-200 dark:border-[#24242C] rounded-2xl overflow-hidden">
                     <div class="overflow-x-auto max-h-80">
                         <table class="w-full text-left border-collapse text-xs">
@@ -481,6 +521,8 @@
             simKriterias: rawKriterias.map(k => ({ ...k, simWeight: k.weight })),
             normalizedSimWeights: {},
             simulatedRankings: [],
+            spearmanRho: 1.0,
+            sumD2: 0,
 
             init() {
                 this.recalculateSimulation();
@@ -500,6 +542,24 @@
 
             resetSimWeights() {
                 this.simKriterias.forEach(k => { k.simWeight = k.weight; });
+                this.recalculateSimulation();
+            },
+
+            // Skenario proporsional persis Bab 6.3: Naikkan 1 kriteria sebesar +delta, sesuaikan kriteria lain secara proporsional agar total = 1.0
+            applyScenario(targetKode, delta) {
+                const target = this.simKriterias.find(k => k.kode === targetKode);
+                if (!target) return;
+                const newTargetW = Math.min(0.95, target.weight + delta);
+                const remainingOriginal = 1.0 - target.weight;
+                const remainingNew = 1.0 - newTargetW;
+
+                this.simKriterias.forEach(k => {
+                    if (k.kode === targetKode) {
+                        k.simWeight = newTargetW;
+                    } else {
+                        k.simWeight = remainingOriginal > 0 ? (k.weight / remainingOriginal) * remainingNew : 0;
+                    }
+                });
                 this.recalculateSimulation();
             },
 
@@ -550,7 +610,16 @@
                 });
 
                 results.sort((a, b) => b.sim_vi - a.sim_vi);
-                results.forEach((r, idx) => { r.sim_rank = idx + 1; });
+                let d2Total = 0;
+                results.forEach((r, idx) => {
+                    r.sim_rank = idx + 1;
+                    const diff = r.original_rank - r.sim_rank;
+                    d2Total += diff * diff;
+                });
+
+                const n = results.length;
+                this.sumD2 = d2Total;
+                this.spearmanRho = n > 1 ? (1 - (6 * d2Total) / (n * (n * n - 1))) : 1.0;
                 this.simulatedRankings = results;
             }
         };
