@@ -99,66 +99,69 @@ class DatabaseSeeder extends Seeder
             }
 
             // 3. Baca CSV & Seed Kendaraan (13 unit), Penyewa (99 unik), dan Transaksi (653 baris)
-            $handle = fopen($csvPath, 'r');
-            if ($handle === false) {
-                throw new RuntimeException("Gagal membuka file CSV: {$csvPath}");
-            }
-
-            $header = fgetcsv($handle);
-            if ($header !== false && isset($header[0])) {
-                $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
-            }
-
-            while (($row = fgetcsv($handle)) !== false) {
-                if (empty($row) || count($row) < 12) {
-                    continue;
+            //    Jalankan hanya jika tabel transaksi masih kosong agar seeder aman dijalankan ulang.
+            if (Transaksi::count() === 0) {
+                $handle = fopen($csvPath, 'r');
+                if ($handle === false) {
+                    throw new RuntimeException("Gagal membuka file CSV: {$csvPath}");
                 }
 
-                $periodeBulan    = trim($row[0]);
-                $noInvoice       = trim($row[1]) !== '' ? trim($row[1]) : null;
-                $kodeAlternatif  = trim($row[2]);
-                $namaPenyewa     = trim($row[3]);
-                $kategoriPenyewa = trim($row[4]);
-                $kelasArmada     = trim($row[5]);
-                $skorUnit        = (int) trim($row[6]);
-                $unitClean       = trim($row[7]);
-                $tanggalStart    = trim($row[8]);
-                $tanggalFinish   = trim($row[9]);
-                $durasiHari      = (int) trim($row[10]);
-                $totalHarga      = (int) trim($row[11]);
-                $keterangan      = isset($row[12]) && trim($row[12]) !== '' ? trim($row[12]) : null;
+                $header = fgetcsv($handle);
+                if ($header !== false && isset($header[0])) {
+                    $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
+                }
 
-                $kendaraan = Kendaraan::firstOrCreate(
-                    ['unit_clean' => $unitClean],
-                    [
-                        'kelas_armada' => $kelasArmada,
-                        'skor_unit' => $skorUnit,
-                        'status' => 'aktif',
-                    ]
-                );
+                while (($row = fgetcsv($handle)) !== false) {
+                    if (empty($row) || count($row) < 12) {
+                        continue;
+                    }
 
-                $penyewa = Penyewa::firstOrCreate(
-                    ['nama_penyewa' => $namaPenyewa],
-                    [
-                        'kode_alternatif' => $kodeAlternatif,
-                        'kategori_penyewa' => $kategoriPenyewa,
-                    ]
-                );
+                    $periodeBulan    = trim($row[0]);
+                    $noInvoice       = trim($row[1]) !== '' ? trim($row[1]) : null;
+                    $kodeAlternatif  = trim($row[2]);
+                    $namaPenyewa     = trim($row[3]);
+                    $kategoriPenyewa = trim($row[4]);
+                    $kelasArmada     = trim($row[5]);
+                    $skorUnit        = (int) trim($row[6]);
+                    $unitClean       = trim($row[7]);
+                    $tanggalStart    = trim($row[8]);
+                    $tanggalFinish   = trim($row[9]);
+                    $durasiHari      = (int) trim($row[10]);
+                    $totalHarga      = (int) trim($row[11]);
+                    $keterangan      = isset($row[12]) && trim($row[12]) !== '' ? trim($row[12]) : null;
 
-                Transaksi::create([
-                    'periode_bulan' => $periodeBulan,
-                    'no_invoice' => $noInvoice,
-                    'penyewa_id' => $penyewa->id,
-                    'kendaraan_id' => $kendaraan->id,
-                    'tanggal_start' => $tanggalStart,
-                    'tanggal_finish' => $tanggalFinish,
-                    'durasi_hari' => $durasiHari,
-                    'total_harga' => $totalHarga,
-                    'keterangan' => $keterangan,
-                ]);
+                    $kendaraan = Kendaraan::firstOrCreate(
+                        ['unit_clean' => $unitClean],
+                        [
+                            'kelas_armada' => $kelasArmada,
+                            'skor_unit' => $skorUnit,
+                            'status' => 'aktif',
+                        ]
+                    );
+
+                    $penyewa = Penyewa::firstOrCreate(
+                        ['nama_penyewa' => $namaPenyewa],
+                        [
+                            'kode_alternatif' => $kodeAlternatif,
+                            'kategori_penyewa' => $kategoriPenyewa,
+                        ]
+                    );
+
+                    Transaksi::create([
+                        'periode_bulan' => $periodeBulan,
+                        'no_invoice' => $noInvoice,
+                        'penyewa_id' => $penyewa->id,
+                        'kendaraan_id' => $kendaraan->id,
+                        'tanggal_start' => $tanggalStart,
+                        'tanggal_finish' => $tanggalFinish,
+                        'durasi_hari' => $durasiHari,
+                        'total_harga' => $totalHarga,
+                        'keterangan' => $keterangan,
+                    ]);
+                }
+
+                fclose($handle);
             }
-
-            fclose($handle);
 
             // 4. Urutkan ulang kode_alternatif A1..A99 berdasarkan Omzet (C1) tertinggi
             //    agar A1..A50 100% identik dengan Tabel 4.4 Laporan Akhir Kelompok 8

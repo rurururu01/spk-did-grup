@@ -142,7 +142,7 @@ class AhpTopsisService
         if ($n === 0) {
             return [
                 'n' => 0,
-                'kriterias' => [],
+                'kriterias' => collect(),
                 'pairwise_matrix' => [],
                 'column_sums' => [],
                 'normalized_matrix' => [],

@@ -148,10 +148,10 @@ class VerifySpkCommand extends Command
             $loginRes->getStatusCode() === 200 ? 'OK' : 'ERROR',
         ];
 
-        // Autentikasi sebagai admin resmi untuk cek halaman terproteksi
-        $admin = \App\Models\User::where('email', 'admindid@gmail.com')->first();
-        if ($admin) {
-            \Illuminate\Support\Facades\Auth::login($admin);
+        // Autentikasi sebagai Direktur Utama (Full Access) untuk cek seluruh halaman
+        $direktur = \App\Models\User::where('email', 'direkturdid@gmail.com')->first();
+        if ($direktur) {
+            \Illuminate\Support\Facades\Auth::login($direktur);
         }
 
         $firstPenyewaId = Penyewa::value('id') ?? 1;
@@ -172,17 +172,48 @@ class VerifySpkCommand extends Command
             '/ahp',
             '/topsis',
             '/topsis/print',
+            '/users',
         ];
 
         foreach ($endpoints as $uri) {
             $request = \Illuminate\Http\Request::create($uri, 'GET');
             $response = app()->handle($request);
             $routeChecks[] = [
-                $uri,
+                "[Direktur] {$uri}",
                 'HTTP ' . $response->getStatusCode(),
                 number_format(strlen($response->getContent()), 0, ',', '.') . ' bytes',
                 $response->getStatusCode() === 200 ? 'OK' : 'ERROR',
             ];
+        }
+
+        // Cek RBAC Admin (boleh /master, /transaksi, /ahp; ditolak /users -> 403)
+        $admin = \App\Models\User::where('email', 'admindid@gmail.com')->first();
+        if ($admin) {
+            \Illuminate\Support\Facades\Auth::login($admin);
+            foreach (['/master' => 200, '/ahp' => 200, '/users' => 403] as $uri => $expected) {
+                $res = app()->handle(\Illuminate\Http\Request::create($uri, 'GET'));
+                $routeChecks[] = [
+                    "[Admin] {$uri}",
+                    'HTTP ' . $res->getStatusCode(),
+                    number_format(strlen($res->getContent()), 0, ',', '.') . ' bytes',
+                    $res->getStatusCode() === $expected ? ($expected === 403 ? 'OK (403 Blocked)' : 'OK') : 'ERROR',
+                ];
+            }
+        }
+
+        // Cek RBAC Marketing (boleh /, /topsis, /topsis/print; ditolak /master, /transaksi, /ahp, /users -> 403)
+        $marketing = \App\Models\User::where('email', 'marketingdid@gmail.com')->first();
+        if ($marketing) {
+            \Illuminate\Support\Facades\Auth::login($marketing);
+            foreach (['/' => 200, '/topsis' => 200, '/topsis/print' => 200, '/master' => 403, '/transaksi' => 403, '/ahp' => 403, '/users' => 403] as $uri => $expected) {
+                $res = app()->handle(\Illuminate\Http\Request::create($uri, 'GET'));
+                $routeChecks[] = [
+                    "[Marketing] {$uri}",
+                    'HTTP ' . $res->getStatusCode(),
+                    number_format(strlen($res->getContent()), 0, ',', '.') . ' bytes',
+                    $res->getStatusCode() === $expected ? ($expected === 403 ? 'OK (403 Blocked)' : 'OK') : 'ERROR',
+                ];
+            }
         }
 
         $this->table(['Endpoint URL', 'Status Code', 'Ukuran HTML', 'Verifikasi'], $routeChecks);

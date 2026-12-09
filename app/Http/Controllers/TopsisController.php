@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\AhpTopsisService;
+use App\Services\InsightService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -10,9 +12,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class TopsisController extends Controller
 {
     /**
-     * Menampilkan halaman Perhitungan Transparan Step-by-Step TOPSIS & Simulasi Sensitivitas (dengan Spearman Rho)
+     * Menampilkan halaman Perhitungan Transparan Step-by-Step TOPSIS, Insight Keputusan Ranking, & Simulasi Sensitivitas
      */
-    public function index(Request $request, AhpTopsisService $service): View
+    public function index(Request $request, AhpTopsisService $service, InsightService $insightService): View
     {
         $startDate = (string) $request->query('start_date', '2026-04-01');
         $endDate = (string) $request->query('end_date', '2026-09-30');
@@ -21,6 +23,13 @@ class TopsisController extends Controller
         $limit = $scope === 'all' ? null : 50;
 
         $topsis = $service->calculateTopsis($startDate, $endDate, $kategori, $limit);
+        $rankingInsight = $insightService->generateRankingInsights($topsis, $startDate, $endDate, $kategori);
+
+        $apiKey = trim((string) config('services.gemini.api_key', ''));
+        $rawModel = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $aiModel = str_starts_with($apiKey, 'gsk_')
+            ? 'Groq ' . (! str_starts_with($rawModel, 'gemini-') ? $rawModel : 'openai/gpt-oss-120b')
+            : $rawModel;
 
         // Siapkan payload ringan untuk Simulasi Sensitivitas Real-time (Alpine.js + Korelasi Spearman)
         $simKriterias = [];
@@ -56,7 +65,40 @@ class TopsisController extends Controller
             'kriterias' => $topsis['kriterias'],
             'simKriterias' => $simKriterias,
             'simAlternatives' => $simAlternatives,
+            'rankingInsight' => $rankingInsight,
+            'aiConfigured' => $insightService->isGeminiConfigured(),
+            'aiModel' => $aiModel,
         ]);
+    }
+
+    /**
+     * Endpoint AJAX untuk Tanya AI khusus Analisis & Keputusan Ranking TOPSIS
+     */
+    public function askInsightAi(Request $request, InsightService $insightService): JsonResponse
+    {
+        $validated = $request->validate([
+            'question' => ['required', 'string', 'min:3', 'max:1000'],
+            'start_date' => ['nullable', 'string'],
+            'end_date' => ['nullable', 'string'],
+            'kategori' => ['nullable', 'string'],
+            'scope' => ['nullable', 'string'],
+        ]);
+
+        $startDate = (string) ($validated['start_date'] ?? '2026-04-01');
+        $endDate = (string) ($validated['end_date'] ?? '2026-09-30');
+        $kategori = (string) ($validated['kategori'] ?? 'Semua');
+        $scope = (string) ($validated['scope'] ?? '50');
+        $limit = $scope === 'all' ? null : 50;
+
+        $result = $insightService->askRankingAi(
+            $validated['question'],
+            $startDate,
+            $endDate,
+            $kategori,
+            $limit
+        );
+
+        return response()->json($result);
     }
 
     /**
@@ -98,13 +140,19 @@ class TopsisController extends Controller
         $topsis = $service->calculateTopsis($startDate, $endDate, $kategori, $limit);
         $filename = 'Laporan_SPK_AHP_TOPSIS_PT_DID_Grup_' . $startDate . '_sd_' . $endDate . '.csv';
 
-        return response()->streamDownload(function () use ($topsis, $startDate, $endDate, $kategori) {
+        $printedBy = auth()->user()
+            ? auth()->user()->name . ' (' . auth()->user()->jabatan . ' — ' . auth()->user()->roleBadge() . ')'
+            : 'Sistem SPK';
+        $printedAt = now()->format('d/m/Y H:i') . ' WIB';
+
+        return response()->streamDownload(function () use ($topsis, $startDate, $endDate, $kategori, $printedBy, $printedAt) {
             $out = fopen('php://output', 'w');
             // UTF-8 BOM agar Microsoft Excel langsung membaca karakter & kolom dengan rapi
             fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, ['LAPORAN PEMERINGKATAN PENYEWA LOYAL UNTUK PEMBERIAN REWARD & PENAWARAN KONTRAK — PT DID GRUP INDONESIA']);
-            fputcsv($out, ['Periode Evaluasi', "{$startDate} s/d {$endDate}", 'Segmen', $kategori, 'CR AHP', number_format($topsis['ahp']['cr'], 6)]);
+            fputcsv($out, ['Organisasi', 'PT DID Grup Indonesia', 'Tanggal Cetak', $printedAt, 'Dicetak Oleh', $printedBy]);
+            fputcsv($out, ['Periode Evaluasi', "{$startDate} s/d {$endDate}", 'Segmen', $kategori, 'CR AHP', number_format($topsis['ahp']['cr'], 6) . ($topsis['ahp']['is_consistent'] ? ' (KONSISTEN)' : ' (TIDAK KONSISTEN)')]);
             fputcsv($out, []);
 
             // Header Tabel Ranking

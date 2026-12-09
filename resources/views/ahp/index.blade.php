@@ -4,14 +4,16 @@
 @section('page_title', 'Manajemen Kriteria & Pembobotan AHP')
 
 @section('header_actions')
-    <form method="POST" action="{{ route('ahp.reset-default') }}"
-          onsubmit="return confirm('Kembalikan kriteria dan matriks perbandingan berpasangan ke nilai default studi kasus PT DID Grup Indonesia?')">
-        @csrf
-        <button type="submit"
-                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#16161B] border border-zinc-200 dark:border-[#24242C] hover:border-[#E5192E] text-zinc-700 dark:text-zinc-200 text-xs font-semibold transition">
-            <span>Reset Default Studi Kasus</span>
-        </button>
-    </form>
+    @if (auth()->user()?->canEditAhpMatrix())
+        <form method="POST" action="{{ route('ahp.reset-default') }}"
+              onsubmit="return confirm('Kembalikan kriteria dan matriks perbandingan berpasangan ke nilai default studi kasus PT DID Grup Indonesia?')">
+            @csrf
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#16161B] border border-zinc-200 dark:border-[#24242C] hover:border-[#E5192E] text-zinc-700 dark:text-zinc-200 text-xs font-semibold transition">
+                <span>Reset Default Studi Kasus</span>
+            </button>
+        </form>
+    @endif
 @endsection
 
 @php
@@ -193,18 +195,33 @@
 
     <!-- ==========================================
          BAGIAN B: MATRIKS PAIRWISE COMPARISON INTERAKTIF
+         (Hanya Penilai Pakar / Direktur yang dapat mengubah nilai)
          ========================================== -->
+    @php
+        $canEditMatrix = auth()->user()?->canEditAhpMatrix() ?? false;
+    @endphp
     <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
         <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h2 class="text-base font-bold text-zinc-900 dark:text-white">Matriks Perbandingan Berpasangan (Pairwise Comparison)</h2>
                 <p class="text-xs text-zinc-400 mt-0.5">
-                    Ubah nilai pada sel segitiga atas; sel segitiga bawah otomatis menghitung nilai kebalikannya secara real-time.
+                    @if ($canEditMatrix)
+                        Ubah nilai pada sel segitiga atas; sel segitiga bawah otomatis menghitung nilai kebalikannya secara real-time.
+                    @else
+                        Mode Baca (Administrator Sistem): penilaian perbandingan berpasangan hanya dapat diubah oleh Penilai Pakar (Direktur Utama / Direktur Pemasaran).
+                    @endif
                 </p>
             </div>
-            <span class="px-3 py-1 rounded-xl bg-zinc-100 dark:bg-[#1C1C22] border border-zinc-200 dark:border-[#2A2A32] text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                Skala Saaty 1 – 9
-            </span>
+            <div class="flex items-center gap-2">
+                @if (! $canEditMatrix)
+                    <span class="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/25 text-xs font-bold text-amber-600 dark:text-amber-400">
+                        Read-Only (Khusus Direksi)
+                    </span>
+                @endif
+                <span class="px-3 py-1 rounded-xl bg-zinc-100 dark:bg-[#1C1C22] border border-zinc-200 dark:border-[#2A2A32] text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                    Skala Saaty 1 – 9
+                </span>
+            </div>
         </div>
 
         <form method="POST" action="{{ route('ahp.matrix.update') }}" class="p-6 space-y-5">
@@ -235,7 +252,9 @@
                                     @if ($i === $j)
                                         <td class="py-3 px-3 text-center bg-zinc-100/80 dark:bg-[#1F1F27] font-mono font-bold text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#24242C]">
                                             1.0000
-                                            <input type="hidden" name="matrix[{{ $kRow->id }}][{{ $kCol->id }}]" value="1">
+                                            @if ($canEditMatrix)
+                                                <input type="hidden" name="matrix[{{ $kRow->id }}][{{ $kCol->id }}]" value="1">
+                                            @endif
                                         </td>
                                     @elseif ($i < $j)
                                         <td class="py-2.5 px-2.5 bg-[#E5192E]/5 border border-zinc-200 dark:border-[#24242C] text-center">
@@ -261,22 +280,30 @@
                                                     '0.111111' => '1/9 (0.1111)',
                                                 ];
                                             @endphp
-                                            <select name="matrix[{{ $kRow->id }}][{{ $kCol->id }}]"
-                                                    x-model="matrix[{{ $kRow->id }}][{{ $kCol->id }}]"
-                                                    @change="updateReciprocal({{ $kRow->id }}, {{ $kCol->id }})"
-                                                    class="w-full rounded-xl bg-white dark:bg-[#141417] border border-zinc-300 dark:border-[#32323D] px-2.5 py-1.5 font-mono text-xs font-bold text-zinc-900 dark:text-white focus:border-[#E5192E] outline-none">
-                                                @foreach ($saatyOptions as $optVal => $optLabel)
-                                                    <option value="{{ $optVal }}"
-                                                        {{ abs((float) $currentVal - (float) $optVal) < 0.005 ? 'selected' : '' }}>
-                                                        {{ $optLabel }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
+                                            @if ($canEditMatrix)
+                                                <select name="matrix[{{ $kRow->id }}][{{ $kCol->id }}]"
+                                                        x-model="matrix[{{ $kRow->id }}][{{ $kCol->id }}]"
+                                                        @change="updateReciprocal({{ $kRow->id }}, {{ $kCol->id }})"
+                                                        class="w-full rounded-xl bg-white dark:bg-[#141417] border border-zinc-300 dark:border-[#32323D] px-2.5 py-1.5 font-mono text-xs font-bold text-zinc-900 dark:text-white focus:border-[#E5192E] outline-none">
+                                                    @foreach ($saatyOptions as $optVal => $optLabel)
+                                                        <option value="{{ $optVal }}"
+                                                            {{ abs((float) $currentVal - (float) $optVal) < 0.005 ? 'selected' : '' }}>
+                                                            {{ $optLabel }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            @else
+                                                <span class="font-mono text-xs font-bold text-zinc-900 dark:text-white tabular-nums">
+                                                    {{ number_format((float) $currentVal, 4) }}
+                                                </span>
+                                            @endif
                                         </td>
                                     @else
                                         <td class="py-3 px-3 text-center font-mono text-xs text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#24242C]">
                                             <span x-text="formatReciprocal({{ $kRow->id }}, {{ $kCol->id }})"></span>
-                                            <input type="hidden" name="matrix[{{ $kRow->id }}][{{ $kCol->id }}]" :value="matrix[{{ $kRow->id }}][{{ $kCol->id }}]">
+                                            @if ($canEditMatrix)
+                                                <input type="hidden" name="matrix[{{ $kRow->id }}][{{ $kCol->id }}]" :value="matrix[{{ $kRow->id }}][{{ $kCol->id }}]">
+                                            @endif
                                         </td>
                                     @endif
                                 @endforeach
@@ -299,10 +326,16 @@
                 <div class="text-xs text-zinc-400">
                     Skala Saaty: 1 = Sama penting • 3 = Cukup lebih penting • 5 = Lebih penting • 7 = Sangat penting • 9 = Mutlak paling penting.
                 </div>
-                <button type="submit"
-                        class="px-6 py-2.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-bold shadow-lg shadow-[#E5192E]/25 transition">
-                    Hitung & Simpan Bobot AHP
-                </button>
+                @if ($canEditMatrix)
+                    <button type="submit"
+                            class="px-6 py-2.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-bold shadow-lg shadow-[#E5192E]/25 transition">
+                        Hitung & Simpan Bobot AHP
+                    </button>
+                @else
+                    <span class="px-4 py-2 rounded-xl bg-zinc-100 dark:bg-[#1C1C22] border border-zinc-200 dark:border-[#2A2A32] text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Login sebagai Direktur Utama / Direktur Pemasaran untuk mengubah matriks
+                    </span>
+                @endif
             </div>
         </form>
     </div>
@@ -326,7 +359,8 @@
                         @endforeach
                         <th class="py-3 px-4 text-right border border-zinc-200 dark:border-[#24242C]">Jumlah Baris</th>
                         <th class="py-3 px-4 text-right border border-zinc-200 dark:border-[#24242C] text-[#E5192E]">Bobot (W<sub>j</sub>)</th>
-                        <th class="py-3 px-4 text-right border border-zinc-200 dark:border-[#24242C]">Eigen (&lambda;<sub>i</sub>)</th>
+                        <th class="py-3 px-4 text-right border border-zinc-200 dark:border-[#24242C]">WSV (A &times; W)</th>
+                        <th class="py-3 px-4 text-right border border-zinc-200 dark:border-[#24242C]">CV (&lambda;<sub>i</sub>)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -345,6 +379,9 @@
                             </td>
                             <td class="py-2.5 px-4 text-right font-mono text-xs font-bold text-[#E5192E] border border-zinc-200 dark:border-[#24242C] tabular-nums">
                                 {{ number_format($ahp['weights'][$kRow->kode] ?? 0, 6) }}
+                            </td>
+                            <td class="py-2.5 px-4 text-right font-mono text-xs font-semibold text-blue-500 border border-zinc-200 dark:border-[#24242C] tabular-nums">
+                                {{ number_format($ahp['weighted_sums'][$kRow->kode] ?? 0, 6) }}
                             </td>
                             <td class="py-2.5 px-4 text-right font-mono text-xs font-semibold text-emerald-500 border border-zinc-200 dark:border-[#24242C] tabular-nums">
                                 {{ number_format($ahp['consistency_vector'][$kRow->kode] ?? 0, 6) }}

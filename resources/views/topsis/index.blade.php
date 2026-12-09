@@ -56,10 +56,16 @@
                     Terapkan
                 </button>
 
-                <button type="button" @click="openSensitivity = true"
-                        class="px-4 py-1.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-bold transition shadow-md shadow-[#E5192E]/25">
-                    Simulasi Sensitivitas (Spearman)
-                </button>
+                @if (auth()->user()?->canManageData())
+                    <button type="button" @click="openSensitivity = true"
+                            class="px-4 py-1.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] text-white text-xs font-bold transition shadow-md shadow-[#E5192E]/25">
+                        Simulasi Sensitivitas (Spearman)
+                    </button>
+                @else
+                    <span class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+                        Mode Referensi Penawaran (Read-Only • Maks. 2 Order)
+                    </span>
+                @endif
             </div>
         </form>
     </div>
@@ -86,6 +92,11 @@
                     :class="activeStep === 'step3' ? 'bg-[#E5192E] text-white shadow-md shadow-[#E5192E]/25' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#1C1C22]'"
                     class="px-3.5 py-2 rounded-xl text-xs font-bold transition">
                 Step 3: Matriks Terbobot (Y) & Solusi Ideal
+            </button>
+            <button type="button" @click="activeStep = 'insight'"
+                    :class="activeStep === 'insight' ? 'bg-amber-500 text-white shadow-md shadow-amber-500/25' : 'text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                Insight Keputusan Ranking
             </button>
             <button type="button" @click="activeStep = 'all'"
                     :class="activeStep === 'all' ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#1C1C22]'"
@@ -293,6 +304,10 @@
                 <p class="text-xs text-zinc-400 mt-0.5">Tier 1 (#1–#5): Potongan Rp100.000/hr maks. 2 order + Kontrak • Tier 2 (#6–#15): Potongan Rp50.000/hr maks. 2 order • Tier 3 (#16+): Standar</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                <button type="button" @click="activeStep = 'insight'"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-xs font-bold transition">
+                    <span>Insight Keputusan Ranking</span>
+                </button>
                 <a href="{{ route('topsis.export-excel', $exportParams) }}"
                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-xs">
                     <span>Export Excel (CSV)</span>
@@ -304,6 +319,36 @@
                 </a>
             </div>
         </div>
+
+        @if (! empty($rankingInsight['has_data']))
+            @php
+                $riSummary = $rankingInsight['summary'];
+                $riTopDriver = $rankingInsight['top_driver'];
+                $riNearest = $rankingInsight['promotion_watch']['to_tier2'][0] ?? ($rankingInsight['promotion_watch']['to_tier1'][0] ?? null);
+            @endphp
+            <div class="px-6 py-3 bg-amber-500/5 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-zinc-600 dark:text-zinc-300">
+                    <span>
+                        <strong class="text-zinc-900 dark:text-white">Penentu Juara #1:</strong>
+                        {{ $riSummary['champion']['kode_alternatif'] }} {{ $riSummary['champion']['nama_penyewa'] }}
+                        (V<sub>1</sub> = <strong class="font-mono text-[#E5192E]">{{ number_format($riSummary['champion']['v_i'], 6) }}</strong>
+                        @if ($riTopDriver)
+                            • {{ $riTopDriver['kode'] }} {{ $riTopDriver['ratio_vs_avg'] }}&times; rata-rata
+                        @endif)
+                    </span>
+                    @if ($riNearest)
+                        <span>
+                            <strong class="text-zinc-900 dark:text-white">Perbatasan Terdekat:</strong>
+                            #{{ $riNearest['rank'] }} {{ $riNearest['nama_penyewa'] }} (selisih <strong class="font-mono text-amber-600 dark:text-amber-400">{{ number_format($riNearest['gap_vi'], 6) }}</strong> ke {{ $riNearest['target_tier'] }})
+                        </span>
+                    @endif
+                </div>
+                <button type="button" @click="activeStep = 'insight'"
+                        class="text-amber-600 dark:text-amber-400 hover:underline font-bold shrink-0 text-left lg:text-right">
+                    Lihat Dekomposisi, Radar Naik Tier &amp; Tanya AI &rarr;
+                </button>
+            </div>
+        @endif
 
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -383,6 +428,346 @@
                 </tbody>
             </table>
         </div>
+    </div>
+
+    <!-- ==========================================
+         INSIGHT KEPUTUSAN BERBASIS RANKING TOPSIS
+         ========================================== -->
+    <div x-show="activeStep === 'insight' || activeStep === 'all'" x-cloak class="space-y-6">
+        @if (empty($rankingInsight['has_data']))
+            <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-8 text-center text-sm text-zinc-400">
+                Belum ada data transaksi pada periode ini untuk menghasilkan insight ranking.
+            </div>
+        @else
+            @php
+                $ris = $rankingInsight['summary'];
+                $rii = $rankingInsight['reward_impact'];
+            @endphp
+
+            <!-- 4 KPI Keputusan Ranking -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5">
+                    <div class="text-xs font-semibold text-zinc-400">Keunggulan Puncak (#1 vs #2)</div>
+                    <div class="mt-2 text-2xl font-extrabold font-mono text-[#E5192E] tabular-nums">
+                        +{{ number_format($ris['margin_top1_vs_top2'], 6) }}
+                    </div>
+                    <div class="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        V<sub>1</sub> {{ number_format($ris['champion']['v_i'], 6) }} ({{ $ris['champion']['nama_penyewa'] }}) • Spread: {{ number_format($ris['vi_spread'], 6) }}
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5">
+                    <div class="text-xs font-semibold text-zinc-400">Batas Cutoff Tier Reward</div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-xl font-extrabold font-mono text-zinc-900 dark:text-white tabular-nums">{{ number_format($ris['tier1_cutoff_vi'], 6) }}</span>
+                        <span class="text-[11px] font-bold text-emerald-500">Tier 1 (#5)</span>
+                    </div>
+                    <div class="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Tier 2 (#15): <span class="font-mono font-semibold">{{ number_format($ris['tier2_cutoff_vi'], 6) }}</span> ({{ $ris['tier2_cutoff_name'] }})
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5">
+                    <div class="text-xs font-semibold text-zinc-400">Kontribusi Omzet Penerima Reward</div>
+                    <div class="mt-2 text-2xl font-extrabold font-mono text-zinc-900 dark:text-white tabular-nums">
+                        {{ $rii['share_reward_pct'] }}%
+                    </div>
+                    <div class="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Rp {{ number_format($rii['omzet_reward_combined'], 0, ',', '.') }} dari Tier 1 &amp; Tier 2 (#1–#15)
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5">
+                    <div class="text-xs font-semibold text-zinc-400">Estimasi Beban Diskon (Maks. 2 Order)</div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-xl font-extrabold font-mono text-emerald-500 tabular-nums">{{ $rii['subsidi_vs_reward_omzet_pct'] }}%</span>
+                        <span class="text-[11px] text-zinc-400">dr omzet Tier 1–2</span>
+                    </div>
+                    <div class="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Estimasi total: <span class="font-mono font-semibold">Rp {{ number_format($rii['total_est_subsidi'], 0, ',', '.') }}</span> (Margin aman)
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Kartu Rekomendasi Keputusan Otomatis -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                @foreach ($rankingInsight['decision_cards'] as $card)
+                    <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] p-5">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold
+                                {{ $card['tone'] === 'crimson' ? 'bg-[#E5192E]/15 text-[#E5192E]' :
+                                   ($card['tone'] === 'amber' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' :
+                                   ($card['tone'] === 'emerald' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' :
+                                   'bg-blue-500/15 text-blue-500')) }}">
+                                {{ $card['tag'] }}
+                            </span>
+                            <span class="text-[11px] text-zinc-400 font-mono">Otomatis dari Matriks TOPSIS</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-zinc-900 dark:text-white">{{ $card['judul'] }}</h3>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 leading-relaxed">{{ $card['deskripsi'] }}</p>
+                    </div>
+                @endforeach
+            </div>
+
+            <!-- Dekomposisi Kontribusi Kriteria Juara #1 (Selaras Bab 6.2) -->
+            <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
+                <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227]">
+                    <h2 class="text-base font-bold text-zinc-900 dark:text-white">
+                        Mengapa {{ $ris['champion']['kode_alternatif'] }} {{ $ris['champion']['nama_penyewa'] }} Menjadi Peringkat #1?
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">
+                        Perbandingan kontribusi matriks terbobot (y<sub>1,j</sub>) peringkat #1 terhadap rata-rata {{ $ris['total_alternatif'] }} alternatif dan titik ideal positif (A<sup>+</sup>)
+                    </p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-zinc-200/70 dark:border-[#222227] text-[11px] font-semibold uppercase tracking-wider text-zinc-400 bg-zinc-50 dark:bg-[#18181D]">
+                                <th class="py-3 px-5">Kriteria</th>
+                                <th class="py-3 px-4 text-right">Bobot AHP</th>
+                                <th class="py-3 px-4 text-right">Kontribusi #1 (y<sub>1,j</sub>)</th>
+                                <th class="py-3 px-4 text-right">Rata-rata Alternatif</th>
+                                <th class="py-3 px-4 text-right">Ideal Positif (A<sup>+</sup>)</th>
+                                <th class="py-3 px-4 text-center">Rasio vs Rata-rata</th>
+                                <th class="py-3 px-5 text-right">Capaian ke Ideal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-zinc-200/60 dark:divide-[#1F1F26] text-xs">
+                            @foreach ($rankingInsight['champion_contributions'] as $cc)
+                                <tr class="hover:bg-zinc-50 dark:hover:bg-[#1A1A20]">
+                                    <td class="py-3 px-5">
+                                        <span class="font-mono font-bold text-[#E5192E] mr-1.5">{{ $cc['kode'] }}</span>
+                                        <span class="font-semibold text-zinc-900 dark:text-white">{{ $cc['nama'] }}</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-right font-mono text-zinc-600 dark:text-zinc-300 tabular-nums">
+                                        {{ number_format($cc['weight'], 6) }} ({{ $cc['weight_pct'] }}%)
+                                    </td>
+                                    <td class="py-3 px-4 text-right font-mono font-bold text-zinc-900 dark:text-white tabular-nums">
+                                        {{ number_format($cc['y_best'], 6) }}
+                                    </td>
+                                    <td class="py-3 px-4 text-right font-mono text-zinc-500 tabular-nums">
+                                        {{ number_format($cc['y_avg'], 6) }}
+                                    </td>
+                                    <td class="py-3 px-4 text-right font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                        {{ number_format($cc['ideal_pos'], 6) }}
+                                    </td>
+                                    <td class="py-3 px-4 text-center">
+                                        <span class="px-2 py-0.5 rounded-md font-mono font-bold {{ $cc['ratio_vs_avg'] >= 2 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-[#22222A] text-zinc-700 dark:text-zinc-300' }}">
+                                            {{ number_format($cc['ratio_vs_avg'], 2) }}&times;
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-5 text-right font-mono font-bold {{ $cc['achievement_pct'] >= 99.9 ? 'text-emerald-500' : 'text-zinc-700 dark:text-zinc-300' }}">
+                                        {{ $cc['achievement_pct'] }}%
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Grid: Radar Kenaikan Tier & Profil Klaster Tier / Kontrak -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <!-- Kiri: Radar Kandidat Perbatasan Naik Tier -->
+                <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
+                    <div class="p-5 border-b border-zinc-200/70 dark:border-[#222227]">
+                        <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Radar Kenaikan Tier (Kandidat Perbatasan)</h3>
+                        <p class="text-xs text-zinc-400 mt-0.5">Penyewa terdekat ke ambang Tier 1 (#5) dan Tier 2 (#15) beserta kriteria pengungkitnya</p>
+                    </div>
+                    <div class="p-5 space-y-4">
+                        @if (! empty($rankingInsight['promotion_watch']['to_tier1']))
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-500 mb-2">
+                                    Kandidat Menuju Tier 1 VIP (Ambang #5 V<sub>i</sub> = {{ number_format($ris['tier1_cutoff_vi'], 6) }})
+                                </div>
+                                <div class="space-y-2.5">
+                                    @foreach ($rankingInsight['promotion_watch']['to_tier1'] as $cand)
+                                        <a href="{{ route('drilldown.penyewa', ['penyewa' => $cand['penyewa_id'], 'start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
+                                           class="block p-3.5 rounded-xl bg-zinc-50 dark:bg-[#18181D] border border-zinc-200/80 dark:border-[#26262E] hover:border-[#E5192E] transition">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <div class="font-semibold text-xs text-zinc-900 dark:text-white">
+                                                    <span class="font-mono text-[#E5192E] mr-1">#{{ $cand['rank'] }} {{ $cand['kode_alternatif'] }}</span>
+                                                    {{ $cand['nama_penyewa'] }}
+                                                </div>
+                                                <span class="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                                    Gap V<sub>i</sub>: -{{ number_format($cand['gap_vi'], 6) }}
+                                                </span>
+                                            </div>
+                                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+                                                Fokus Pengungkit: <strong class="text-zinc-800 dark:text-zinc-200">{{ $cand['lever_kode'] }} ({{ $cand['lever_nama'] }})</strong> — {{ $cand['rekomendasi'] }}
+                                            </div>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        @if (! empty($rankingInsight['promotion_watch']['to_tier2']))
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-blue-500 mb-2">
+                                    Kandidat Menuju Tier 2 Loyal (Ambang #15 V<sub>i</sub> = {{ number_format($ris['tier2_cutoff_vi'], 6) }})
+                                </div>
+                                <div class="space-y-2.5">
+                                    @foreach ($rankingInsight['promotion_watch']['to_tier2'] as $cand)
+                                        <a href="{{ route('drilldown.penyewa', ['penyewa' => $cand['penyewa_id'], 'start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
+                                           class="block p-3.5 rounded-xl bg-zinc-50 dark:bg-[#18181D] border border-zinc-200/80 dark:border-[#26262E] hover:border-[#E5192E] transition">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <div class="font-semibold text-xs text-zinc-900 dark:text-white">
+                                                    <span class="font-mono text-[#E5192E] mr-1">#{{ $cand['rank'] }} {{ $cand['kode_alternatif'] }}</span>
+                                                    {{ $cand['nama_penyewa'] }}
+                                                </div>
+                                                <span class="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                                    Gap V<sub>i</sub>: -{{ number_format($cand['gap_vi'], 6) }}
+                                                </span>
+                                            </div>
+                                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+                                                Fokus Pengungkit: <strong class="text-zinc-800 dark:text-zinc-200">{{ $cand['lever_kode'] }} ({{ $cand['lever_nama'] }})</strong> — {{ $cand['rekomendasi'] }}
+                                            </div>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Kanan: Ringkasan Klaster Tier & Target Penawaran Kontrak -->
+                <div class="space-y-6">
+                    <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
+                        <div class="p-5 border-b border-zinc-200/70 dark:border-[#222227]">
+                            <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Profil Klaster Tier 1–3 &amp; Proyeksi Diskon</h3>
+                            <p class="text-xs text-zinc-400 mt-0.5">Perbandingan kontribusi omzet, rata-rata skor V<sub>i</sub>, dan estimasi potongan maksimal 2 order terbaru</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-zinc-200/70 dark:border-[#222227] text-[11px] uppercase text-zinc-400 bg-zinc-50 dark:bg-[#18181D]">
+                                        <th class="py-2.5 px-4">Klaster</th>
+                                        <th class="py-2.5 px-3 text-center">Jml</th>
+                                        <th class="py-2.5 px-4 text-right">Omzet (Share)</th>
+                                        <th class="py-2.5 px-3 text-right">Avg V<sub>i</sub></th>
+                                        <th class="py-2.5 px-4 text-right">Est. Diskon 2 Order</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-zinc-200/60 dark:divide-[#1F1F26]">
+                                    @foreach ($rankingInsight['tier_clusters'] as $tc)
+                                        <tr class="hover:bg-zinc-50 dark:hover:bg-[#1A1A20]">
+                                            <td class="py-3 px-4">
+                                                <div class="font-bold text-zinc-900 dark:text-white">{{ $tc['label'] }}</div>
+                                                <div class="text-[11px] text-zinc-400">{{ $tc['reward'] }}</div>
+                                            </td>
+                                            <td class="py-3 px-3 text-center font-mono font-bold">{{ $tc['count'] }}</td>
+                                            <td class="py-3 px-4 text-right font-mono tabular-nums">
+                                                <div class="font-semibold text-zinc-900 dark:text-white">Rp {{ number_format($tc['omzet'], 0, ',', '.') }}</div>
+                                                <div class="text-[11px] text-emerald-500 font-bold">{{ $tc['share_pct'] }}%</div>
+                                            </td>
+                                            <td class="py-3 px-3 text-right font-mono font-bold text-[#E5192E]">{{ number_format($tc['avg_vi'], 4) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-zinc-700 dark:text-zinc-300">
+                                                {{ $tc['est_subsidi'] > 0 ? 'Rp ' . number_format($tc['est_subsidi'], 0, ',', '.') : 'Rp 0' }}
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    @if (! empty($rankingInsight['contract_targets']))
+                        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
+                            <div class="p-5 border-b border-zinc-200/70 dark:border-[#222227]">
+                                <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Prioritas Penawaran Kontrak Jangka Panjang</h3>
+                                <p class="text-xs text-zinc-400 mt-0.5">Kandidat Tier 1, mitra B2B Tier 2, dan penyewa bernilai tinggi dengan kontinuitas belum 6 bulan</p>
+                            </div>
+                            <div class="divide-y divide-zinc-200/60 dark:divide-[#1F1F26] max-h-72 overflow-y-auto">
+                                @foreach ($rankingInsight['contract_targets'] as $ct)
+                                    <a href="{{ route('drilldown.penyewa', ['penyewa' => $ct['penyewa_id'], 'start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori]) }}"
+                                       class="block px-5 py-3 hover:bg-zinc-50 dark:hover:bg-[#1A1A20] transition">
+                                        <div class="flex items-center justify-between gap-2 text-xs">
+                                            <span class="font-bold text-zinc-900 dark:text-white">
+                                                <span class="font-mono text-[#E5192E] mr-1">#{{ $ct['rank'] }}</span> {{ $ct['nama_penyewa'] }}
+                                            </span>
+                                            <span class="font-mono text-[11px] text-zinc-400">Aktif {{ $ct['kontinuitas'] }}/6 bln • V<sub>i</sub> {{ number_format($ct['v_i'], 4) }}</span>
+                                        </div>
+                                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{{ $ct['alasan'] }}</div>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Asisten AI Keputusan Ranking (Hybrid Groq / Gemini / Lokal) -->
+            <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] overflow-hidden">
+                <div class="p-6 border-b border-zinc-200/70 dark:border-[#222227] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h3 class="text-base font-bold text-zinc-900 dark:text-white">Asisten AI Keputusan Ranking TOPSIS</h3>
+                            @if ($aiConfigured)
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    API Aktif ({{ $aiModel }})
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-bold">
+                                    Mesin Analitik Ranking Lokal
+                                </span>
+                            @endif
+                        </div>
+                        <p class="text-xs text-zinc-400 mt-1">
+                            Tanyakan alasan peringkat, peluang kandidat perbatasan naik Tier, kelayakan diskon, atau strategi kontrak berbasis hasil TOPSIS aktif.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-medium text-zinc-400 mr-1">Prompt Ranking:</span>
+                        <button type="button" @click="askRankingPrompt('Mengapa peringkat #1 unggul dan bagaimana kontribusi masing-masing kriteria C1-C5 terhadap nilai preferensi Vi?')"
+                                class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] hover:border-[#E5192E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition">
+                            Mengapa #1 Unggul?
+                        </button>
+                        <button type="button" @click="askRankingPrompt('Siapa kandidat di perbatasan (#6-#8 dan #16-#18) yang paling dekat naik Tier, dan kriteria apa yang paling menentukan?')"
+                                class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] hover:border-[#E5192E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition">
+                            Kandidat Dekat Naik Tier
+                        </button>
+                        <button type="button" @click="askRankingPrompt('Apakah skema potongan Rp100.000/hari untuk Tier 1 dan Rp50.000/hari untuk Tier 2 (maks. 2 order terbaru) aman terhadap margin omzet?')"
+                                class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] hover:border-[#E5192E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition">
+                            Evaluasi Anggaran Diskon
+                        </button>
+                        <button type="button" @click="askRankingPrompt('Penyewa mana dari hasil ranking yang paling layak diprioritaskan untuk penawaran kontrak jangka panjang dan mengapa?')"
+                                class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] hover:border-[#E5192E] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition">
+                            Prioritas Penawaran Kontrak
+                        </button>
+                    </div>
+
+                    <form @submit.prevent="submitRankingQuestion()" class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" x-model="rankingQuestion" required
+                               placeholder="Tulis pertanyaan seputar hasil peringkat, selisih skor Vi, kandidat naik tier, atau keputusan reward..."
+                               class="flex-1 rounded-xl bg-zinc-100 dark:bg-[#1A1A1F] border border-zinc-200 dark:border-[#282830] px-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:border-[#E5192E] outline-none">
+                        <button type="submit" :disabled="rankingLoading"
+                                class="px-6 py-2.5 rounded-xl bg-[#E5192E] hover:bg-[#c91427] disabled:opacity-50 text-white text-xs font-bold transition shadow-md shadow-[#E5192E]/25 shrink-0">
+                            <span x-show="!rankingLoading">Analisis Ranking</span>
+                            <span x-show="rankingLoading" x-cloak>Menganalisis...</span>
+                        </button>
+                    </form>
+
+                    <div x-show="rankingAnswer || rankingLoading" x-cloak class="rounded-2xl bg-zinc-50 dark:bg-[#18181D] border border-zinc-200 dark:border-[#26262E] p-5 space-y-3">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-[#E5192E]" x-text="rankingMeta || 'Menganalisis matriks TOPSIS...'"></span>
+                            <button type="button" @click="rankingAnswer = ''; rankingNotice = ''" class="text-zinc-400 hover:text-zinc-900 dark:hover:text-white">Bersihkan</button>
+                        </div>
+
+                        <div x-show="rankingLoading" class="text-xs text-zinc-400 animate-pulse">
+                            Sedang menyusun rekomendasi keputusan dari matriks terbobot dan hasil ranking TOPSIS...
+                        </div>
+
+                        <div x-show="!rankingLoading && rankingAnswer" class="text-sm text-zinc-800 dark:text-zinc-200 whitespace-pre-line leading-relaxed font-sans" x-text="rankingAnswer"></div>
+                        <div x-show="!rankingLoading && rankingNotice" class="pt-3 border-t border-zinc-200 dark:border-[#26262E] text-[11px] text-amber-600 dark:text-amber-400" x-text="rankingNotice"></div>
+                    </div>
+                </div>
+            </div>
+        @endif
     </div>
 
     <!-- MODAL SIMULASI ANALISIS SENSITIVITAS + KORELASI SPEARMAN -->
@@ -518,6 +903,11 @@
             startDate: '{{ $startDate }}',
             endDate: '{{ $endDate }}',
             openSensitivity: false,
+            rankingQuestion: '',
+            rankingAnswer: '',
+            rankingNotice: '',
+            rankingMeta: '',
+            rankingLoading: false,
             simKriterias: rawKriterias.map(k => ({ ...k, simWeight: k.weight })),
             normalizedSimWeights: {},
             simulatedRankings: [],
@@ -621,6 +1011,50 @@
                 this.sumD2 = d2Total;
                 this.spearmanRho = n > 1 ? (1 - (6 * d2Total) / (n * (n * n - 1))) : 1.0;
                 this.simulatedRankings = results;
+            },
+
+            askRankingPrompt(text) {
+                this.rankingQuestion = text;
+                this.submitRankingQuestion();
+            },
+
+            async submitRankingQuestion() {
+                if (!this.rankingQuestion.trim() || this.rankingLoading) return;
+
+                this.rankingLoading = true;
+                this.rankingAnswer = '';
+                this.rankingNotice = '';
+                this.rankingMeta = 'Menganalisis matriks TOPSIS...';
+
+                try {
+                    const res = await fetch('{{ route('topsis.insight-ai') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        },
+                        body: JSON.stringify({
+                            question: this.rankingQuestion,
+                            start_date: '{{ $startDate }}',
+                            end_date: '{{ $endDate }}',
+                            kategori: '{{ $kategori }}',
+                            scope: '{{ $scope }}'
+                        })
+                    });
+
+                    const data = await res.json();
+                    this.rankingAnswer = data.answer || 'Tidak ada jawaban yang dikembalikan.';
+                    this.rankingNotice = data.notice || '';
+                    this.rankingMeta = data.mode === 'gemini_live'
+                        ? 'Dijawab oleh AI (' + data.model + ')'
+                        : 'Dijawab oleh ' + (data.model || 'Mesin Analitik Ranking Lokal');
+                } catch (err) {
+                    this.rankingAnswer = 'Terjadi kendala jaringan saat menganalisis hasil ranking.';
+                    this.rankingMeta = 'Error';
+                } finally {
+                    this.rankingLoading = false;
+                }
             }
         };
     }

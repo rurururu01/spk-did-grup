@@ -24,7 +24,11 @@ class InsightController extends Controller
 
         $analytics = $this->insightService->generateAnalytics($startDate, $endDate, $kategori);
         $geminiConfigured = $this->insightService->isGeminiConfigured();
-        $geminiModel = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $apiKey = trim((string) config('services.gemini.api_key', ''));
+        $rawModel = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $geminiModel = str_starts_with($apiKey, 'gsk_')
+            ? 'Groq ' . (! str_starts_with($rawModel, 'gemini-') ? $rawModel : 'openai/gpt-oss-120b')
+            : $rawModel;
 
         return view('insight.index', [
             'startDate' => $startDate,

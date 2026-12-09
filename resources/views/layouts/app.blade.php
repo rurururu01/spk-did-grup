@@ -149,34 +149,36 @@
                     <span>Insight & Analisis</span>
                 </a>
 
-                <!-- 2. Master Armada & Penyewa -->
-                <a href="{{ route('master.index') }}"
-                   class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('master.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
-                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                    <span>Armada & Penyewa</span>
-                </a>
+                @if (auth()->user()?->canManageData())
+                    <!-- 3. Master Armada & Penyewa (Direktur & Admin) -->
+                    <a href="{{ route('master.index') }}"
+                       class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('master.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <span>Armada & Penyewa</span>
+                    </a>
 
-                <!-- 3. Data Transaksi -->
-                <a href="{{ route('transaksi.index') }}"
-                   class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('transaksi.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
-                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                    <span>Data Transaksi</span>
-                </a>
+                    <!-- 4. Data Transaksi (Direktur & Admin) -->
+                    <a href="{{ route('transaksi.index') }}"
+                       class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('transaksi.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span>Data Transaksi</span>
+                    </a>
 
-                <!-- 4. Kriteria & Pembobotan AHP -->
-                <a href="{{ route('ahp.index') }}"
-                   class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('ahp.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
-                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                    </svg>
-                    <span>Pembobotan AHP</span>
-                </a>
+                    <!-- 5. Kriteria & Pembobotan AHP (Direktur Edit / Admin Read-Only Matriks) -->
+                    <a href="{{ route('ahp.index') }}"
+                       class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('ahp.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        <span>Pembobotan AHP</span>
+                    </a>
+                @endif
 
-                <!-- 5. Perankingan TOPSIS -->
+                <!-- 6. Perankingan TOPSIS (Semua Peran) -->
                 <a href="{{ route('topsis.index') }}"
                    class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('topsis.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
                     <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -185,7 +187,7 @@
                     <span>Perankingan TOPSIS</span>
                 </a>
 
-                <!-- 6. Laporan Cetak PDF -->
+                <!-- 7. Laporan Cetak PDF (Semua Peran) -->
                 <a href="{{ route('topsis.print') }}" target="_blank"
                    class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418] transition-all">
                     <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -193,6 +195,17 @@
                     </svg>
                     <span>Laporan Resmi PDF</span>
                 </a>
+
+                @if (auth()->user()?->canManageUsers())
+                    <!-- 8. Manajemen Pengguna & Hak Akses RBAC (Khusus Direktur) -->
+                    <a href="{{ route('users.index') }}"
+                       class="flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('users.*') ? 'bg-[#E5192E] text-white shadow-lg shadow-[#E5192E]/25 font-semibold' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-[#141418]' }}">
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <span>Manajemen Pengguna</span>
+                    </a>
+                @endif
             </nav>
         </div>
 
@@ -238,14 +251,16 @@
             <div class="flex items-center gap-2.5 sm:gap-3">
                 @yield('header_actions')
 
-                <!-- Global Search Form ke Transaksi -->
-                <form action="{{ route('transaksi.index') }}" method="GET" class="hidden md:block relative w-64">
-                    <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                    <input type="text" name="search" placeholder="Cari penyewa, nopol, invoice..."
-                           class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-zinc-100/90 dark:bg-[#16161B] border border-zinc-200/80 dark:border-[#24242C] text-xs text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:border-[#E5192E] outline-none transition">
-                </form>
+                @if (auth()->user()?->canManageData())
+                    <!-- Global Search Form ke Transaksi (Direktur & Admin) -->
+                    <form action="{{ route('transaksi.index') }}" method="GET" class="hidden md:block relative w-64">
+                        <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" name="search" placeholder="Cari penyewa, nopol, invoice..."
+                               class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-zinc-100/90 dark:bg-[#16161B] border border-zinc-200/80 dark:border-[#24242C] text-xs text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:border-[#E5192E] outline-none transition">
+                    </form>
+                @endif
 
                 <!-- Period Pill -->
                 <div class="hidden xl:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-100/90 dark:bg-[#16161B] border border-zinc-200/80 dark:border-[#24242C] text-xs font-medium text-zinc-600 dark:text-zinc-300">
@@ -278,9 +293,14 @@
                         <div class="w-7 h-7 rounded-full bg-white p-1 flex items-center justify-center shadow-xs shrink-0">
                             <img src="{{ asset('images/logo-did.png') }}" alt="PT DID Grup" class="w-full h-full object-contain">
                         </div>
-                        <span class="hidden sm:inline text-xs font-semibold text-zinc-700 dark:text-zinc-200 max-w-[130px] truncate">
-                            {{ auth()->user()->name ?? 'Admin' }}
-                        </span>
+                        <div class="hidden sm:flex flex-col items-start leading-tight max-w-[140px]">
+                            <span class="text-xs font-semibold text-zinc-700 dark:text-zinc-200 truncate w-full">
+                                {{ auth()->user()->name ?? 'Pengguna' }}
+                            </span>
+                            <span class="text-[10px] font-medium text-zinc-400 truncate w-full">
+                                {{ auth()->user()->jabatan ?? '-' }}
+                            </span>
+                        </div>
                         <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
@@ -290,9 +310,15 @@
                     <div x-show="userMenu" x-cloak
                          @click.away="userMenu = false"
                          x-transition
-                         class="absolute right-0 mt-2 w-60 rounded-2xl bg-white dark:bg-[#141417] border border-zinc-200 dark:border-[#26262E] shadow-xl py-2 z-50">
-                        <div class="px-4 py-2.5 border-b border-zinc-200/70 dark:border-[#222227]">
-                            <div class="text-xs font-bold text-zinc-900 dark:text-white truncate">{{ auth()->user()->name ?? 'Admin' }}</div>
+                         class="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#141417] border border-zinc-200 dark:border-[#26262E] shadow-xl py-2 z-50">
+                        <div class="px-4 py-2.5 border-b border-zinc-200/70 dark:border-[#222227] space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-zinc-900 dark:text-white truncate">{{ auth()->user()->name ?? 'Pengguna' }}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold {{ auth()->user()?->isDirektur() ? 'bg-[#E5192E]/15 text-[#E5192E]' : (auth()->user()?->isAdmin() ? 'bg-blue-500/15 text-blue-500' : 'bg-emerald-500/15 text-emerald-500') }}">
+                                    {{ auth()->user()?->roleBadge() ?? 'User' }}
+                                </span>
+                            </div>
+                            <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate">{{ auth()->user()->jabatan ?? '-' }}</div>
                             <div class="text-[11px] font-mono text-zinc-400 truncate">{{ auth()->user()->email ?? '' }}</div>
                         </div>
                         <form method="POST" action="{{ route('logout') }}" class="p-2">

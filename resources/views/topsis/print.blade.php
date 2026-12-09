@@ -60,9 +60,10 @@
                     <p class="text-[11px] text-slate-500">Gunung Anyar Emas XV Blok BB-6, Surabaya, Jawa Timur • didgrupindonesia.com</p>
                 </div>
             </div>
-            <div class="text-right text-xs text-slate-600 font-mono">
+            <div class="text-right text-xs text-slate-600 font-mono space-y-0.5">
                 <div class="font-bold text-slate-900">DOKUMEN REWARD SPK</div>
-                <div>Tanggal Cetak: {{ now()->format('d/m/Y') }}</div>
+                <div>Tanggal Cetak: {{ now()->format('d/m/Y H:i') }} WIB</div>
+                <div>Dicetak Oleh: <strong class="text-slate-900">{{ auth()->user()->name ?? 'Sistem' }}</strong> ({{ auth()->user()->jabatan ?? '-' }})</div>
             </div>
         </div>
 

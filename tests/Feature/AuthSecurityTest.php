@@ -97,4 +97,44 @@ class AuthSecurityTest extends TestCase
         $logoutRes->assertRedirect(route('login'));
         $this->assertGuest();
     }
+
+    public function test_rbac_three_roles_enforce_exact_permissions(): void
+    {
+        // 1. Direktur (Full Access): boleh akses semua halaman termasuk /users & ubah/reset AHP
+        $direktur = \App\Models\User::where('email', 'direkturdid@gmail.com')->firstOrFail();
+        $this->actingAs($direktur)->get('/')->assertStatus(200);
+        $this->actingAs($direktur)->get('/master')->assertStatus(200);
+        $this->actingAs($direktur)->get('/transaksi')->assertStatus(200);
+        $this->actingAs($direktur)->get('/ahp')->assertStatus(200)->assertSee('Hitung & Simpan Bobot AHP', false);
+        $this->actingAs($direktur)->get('/topsis')->assertStatus(200);
+        $this->actingAs($direktur)->get('/topsis/print')->assertStatus(200)->assertSee('Ida Fitriyah');
+        $this->actingAs($direktur)->get('/users')->assertStatus(200);
+
+        // 2. Admin (CRUD Data & Kriteria, AHP Matrix Read-Only, Tidak Boleh /users & POST /ahp/matrix)
+        $admin = \App\Models\User::where('email', 'admindid@gmail.com')->firstOrFail();
+        $this->actingAs($admin)->get('/master')->assertStatus(200);
+        $this->actingAs($admin)->get('/transaksi')->assertStatus(200);
+        $this->actingAs($admin)->get('/ahp')->assertStatus(200)->assertSee('Read-Only (Khusus Direksi)');
+        $this->actingAs($admin)->post('/ahp/matrix', ['matrix' => []])->assertStatus(403);
+        $this->actingAs($admin)->post('/ahp/reset-default')->assertStatus(403);
+        $this->actingAs($admin)->get('/users')->assertStatus(403);
+
+        // 3. Marketing (Read-Only Dashboard, Insight, Peringkat TOPSIS & Laporan; 403 untuk Master/Transaksi/AHP/Users)
+        $marketing = \App\Models\User::where('email', 'marketingdid@gmail.com')->firstOrFail();
+        $this->actingAs($marketing)->get('/')->assertStatus(200);
+        $this->actingAs($marketing)->get('/insight')->assertStatus(200);
+        $this->actingAs($marketing)->get('/topsis')->assertStatus(200)
+            ->assertSee('Mode Referensi Penawaran')
+            ->assertSee('Insight Keputusan Ranking');
+        $this->actingAs($marketing)->postJson('/topsis/insight-ai', [
+            'question' => 'Siapa kandidat perbatasan naik tier?',
+        ])->assertStatus(200)->assertJsonStructure(['mode', 'model', 'answer']);
+        $this->actingAs($marketing)->get('/topsis/print')->assertStatus(200)->assertSee('Dodi Purnama');
+        $this->actingAs($marketing)->get('/master')->assertStatus(403);
+        $this->actingAs($marketing)->get('/transaksi')->assertStatus(403);
+        $this->actingAs($marketing)->get('/ahp')->assertStatus(403);
+        $this->actingAs($marketing)->get('/users')->assertStatus(403);
+        $this->actingAs($marketing)->post('/master/kendaraan', [])->assertStatus(403);
+        $this->actingAs($marketing)->post('/ahp/matrix', [])->assertStatus(403);
+    }
 }

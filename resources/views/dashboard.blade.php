@@ -5,6 +5,16 @@
 
 @php
     $filterParams = ['start_date' => $startDate, 'end_date' => $endDate, 'kategori' => $kategori];
+    $topKriteria = null;
+    $topKriteriaWeight = -1;
+    foreach ($ahp['kriterias'] as $kItem) {
+        $wVal = (float) ($ahp['weights'][$kItem->kode] ?? $kItem->bobot_ahp);
+        if ($wVal > $topKriteriaWeight) {
+            $topKriteriaWeight = $wVal;
+            $topKriteria = $kItem;
+        }
+    }
+    $bestAlt = $top5[0] ?? null;
 @endphp
 
 @section('content')
@@ -157,6 +167,55 @@
     </div>
 
     <!-- ==========================================
+         RINGKASAN STATUS MODEL SPK AHP-TOPSIS (SUBBAB 5.5)
+         (Jumlah Kriteria, Status & Nilai CR, Kriteria Tertinggi, Alternatif Terbaik)
+         ========================================== -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] px-4 py-3.5 flex items-center justify-between gap-3">
+            <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Jumlah Kriteria SPK</div>
+                <div class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">{{ $ahp['n'] }} Kriteria Aktif</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">100% Benefit</span>
+        </div>
+
+        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] px-4 py-3.5 flex items-center justify-between gap-3">
+            <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Status Konsistensi AHP</div>
+                <div class="text-sm font-bold font-mono text-zinc-900 dark:text-white mt-0.5">CR = {{ number_format($ahp['cr'], 4) }} (&le; 0,10)</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold {{ $ahp['is_consistent'] ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-500' }}">
+                {{ $ahp['is_consistent'] ? 'KONSISTEN' : 'TIDAK KONSISTEN' }}
+            </span>
+        </div>
+
+        <div class="bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Kriteria Bobot Tertinggi</div>
+                <div class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5 truncate">
+                    {{ $topKriteria ? $topKriteria->kode . ' — ' . $topKriteria->nama_kriteria : '-' }}
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-[#E5192E]/15 text-[#E5192E] font-mono text-[11px] font-bold shrink-0">
+                {{ $topKriteria ? number_format($topKriteriaWeight * 100, 2) . '%' : '-' }}
+            </span>
+        </div>
+
+        <a href="{{ $bestAlt ? route('drilldown.penyewa', array_merge(['penyewa' => $bestAlt['penyewa_id']], $filterParams)) : route('topsis.index') }}"
+           class="group bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] hover:border-[#E5192E] px-4 py-3.5 flex items-center justify-between gap-3 transition">
+            <div class="min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Alternatif Terbaik (Rank #1)</div>
+                <div class="text-sm font-bold text-zinc-900 dark:text-white group-hover:text-[#E5192E] mt-0.5 truncate transition">
+                    {{ $bestAlt ? $bestAlt['kode_alternatif'] . ' — ' . $bestAlt['nama_penyewa'] : '-' }}
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-[#E5192E] text-white font-mono text-[11px] font-bold shrink-0">
+                {{ $bestAlt ? 'Vi ' . number_format($bestAlt['v_i'], 4) : '-' }}
+            </span>
+        </a>
+    </div>
+
+    <!-- ==========================================
          BENTO GRID TENGAH
          ========================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -187,7 +246,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
                 <!-- 2A. Komposisi Bobot Kriteria AHP -->
-                <a href="{{ route('ahp.index') }}"
+                <a href="{{ auth()->user()?->canManageData() ? route('ahp.index') : route('topsis.index', $filterParams) }}"
                    class="group bg-white dark:bg-[#141417] rounded-2xl border border-zinc-200/80 dark:border-[#222227] hover:border-[#E5192E] p-6 flex flex-col justify-between transition">
                     <div class="flex items-start justify-between gap-2">
                         <div>
