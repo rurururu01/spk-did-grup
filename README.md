@@ -1,58 +1,130 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Pendukung Keputusan (SPK) Pemeringkatan Penyewa Loyal — PT DID Grup Indonesia
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi **Sistem Pendukung Keputusan (SPK)** berbasis web menggunakan integrasi metode **Analytical Hierarchy Process (AHP)** dan **Technique for Order Preference by Similarity to Ideal Solution (TOPSIS)** untuk menentukan peringkat loyalitas penyewa sebagai dasar pemberian *reward* potongan harga dan penawaran kontrak jangka panjang pada **PT DID Grup Indonesia** (Surabaya).
 
-## About Laravel
+- **Live Demo (Alwaysdata):** https://spkdidgrup.alwaysdata.net
+- **Repository:** https://github.com/rurururu01/spk-did-grup
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Identitas Proyek (Kelompok 8 — Kelas E)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Program Studi Sistem Informasi, Fakultas Ilmu Komputer  
+Universitas Pembangunan Nasional "Veteran" Jawa Timur — Tahun Akademik 2026/2027  
+**Dosen Pengampu:** Mohammad Al Hafidz, S.Kom., M.Kom.
 
-## Learning Laravel
+| No | Nama Anggota | NPM | Peran Utama |
+| :-: | :--- | :--- | :--- |
+| 1 | **Raka Hanasta Syahrafi** *(Ketua)* | `23082010199` | Koordinator proyek, pengumpulan & pembersihan data riil, wawancara pengelola |
+| 2 | **Aditya Herumurti** | `23082010031` | Pembobotan AHP, pengujian konsistensi CR, serta verifikasi Excel (`Lampiran B`) |
+| 3 | **Chelvin Bintang Samudera Haryanto** | `23082010194` | Perhitungan TOPSIS, analisis kontribusi kriteria, dan analisis sensitivitas Spearman |
+| 4 | **Muhammad Irsyadul Ibad** | `23082010169` | Perancangan basis data (ERD), seeder data 6 bulan, dan layanan backend (`AhpTopsisService`) |
+| 5 | **Muhammad Farell Altivan Ramadhan** | `23082010171` | Antarmuka Blade & Tailwind CSS, grafik Dashboard Chart.js, dan fitur cetak PDF/Excel |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Ringkasan Studi Kasus & Metode MADM
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- **Objek & Periode Data:** 653 transaksi riil sewa kendaraan periode **April – September 2026** pada **13 unit armada aktif** (`6` Toyota Innova Zenix Q, `1` Zenix G, `4` Innova Reborn, `2` Avanza Veloz) dengan total omzet **Rp 861.386.250** (`1.753` hari sewa) dan **99 penyewa unik bersih**, yang diseleksi menjadi **50 alternatif utama (`A1–A50`)**.
+- **Kriteria Penilaian (100% Benefit):**
 
-## Agentic Development
+| Kode | Nama Kriteria | Atribut | Bobot AHP (`w`) | Persentase |
+| :-: | :--- | :-: | :-: | :-: |
+| `C1` | Total Pendapatan (Omzet) | Benefit | `0,401733` | `40,17%` |
+| `C2` | Total Durasi Sewa (Hari) | Benefit | `0,244200` | `24,42%` |
+| `C3` | Frekuensi Order | Benefit | `0,137330` | `13,73%` |
+| `C4` | Kontinuitas Bulan Aktif (`1–6` bulan) | Benefit | `0,137330` | `13,73%` |
+| `C5` | Indeks Kelas Armada (`1,00–4,00`) | Benefit | `0,079408` | `7,94%` |
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- **Uji Konsistensi AHP:** `λmax = 5,033119`, `CI = 0,008280`, `RI = 1,12`, **`CR = 0,007393` (`≤ 0,10` — KONSISTEN)**.
+- **Hasil Puncak TOPSIS (50 Alternatif):**
+  - Peringkat `#1`: **`A1` — HERMAN CAKRA BETON** (`Vi = 0,832324`)
+  - Peringkat `#50`: **`A49` — DIAN** (`Vi = 0,029160`)
+- **Kebijakan Reward Berjenjang:**
+  - **Tier 1 — VIP Utama (`#1 – #5`):** Potongan **Rp100.000/hari** (maks. 2 order terbaru) + prioritas penawaran kontrak jangka panjang.
+  - **Tier 2 — Penyewa Loyal (`#6 – #15`):** Potongan **Rp50.000/hari** (maks. 2 order terbaru).
+  - **Tier 3 — Reguler (`#16 – #50`):** Tarif standar normal tanpa potongan khusus.
+
+---
+
+## Fitur Utama Aplikasi
+
+1. **Autentikasi Aman & RBAC 3 Peran** (`RoleMiddleware`):
+   - Validasi email `@gmail.com`, *rate limiter* (5 percobaan/menit), CSRF protection, dan header *anti-cache*.
+   - **Direktur** (`direktur`): Akses penuh termasuk ubah/reset matriks AHP, simulasi sensitivitas, manajemen pengguna (`/users`), dan pengesahan laporan.
+   - **Admin** (`admin`): CRUD master armada, master penyewa, transaksi, impor CSV, serta kriteria (matriks AHP bersifat *read-only*).
+   - **Marketing** (`marketing`): Akses *read-only* pada Dashboard, Insight, Hasil Ranking TOPSIS, dan Laporan resmi PDF/Excel sebagai referensi negosiasi penawaran.
+2. **Dashboard KPI & 4-Level Drill-Down:**
+   - Menampilkan metrik armada, kriteria, alternatif, transaksi, omzet, CR AHP, bobot tertinggi, alternatif terbaik, serta 4 grafik interaktif **Chart.js** dengan penelusuran dari level tier/bulan/kelas hingga rincian transaksi.
+3. **Manajemen Data Master & Transaksi:**
+   - CRUD 13 unit armada, penyewa (filter segmen B2C/B2B + fitur **Merge Alias/Typo**), dan pencatatan/impor CSV transaksi.
+4. **Modul Pembobotan AHP (`/ahp`):**
+   - Pengisian skala Saaty `1–9` segitiga atas dengan perhitungan kebalikan otomatis (*real-time*), matriks normalisasi, bobot prioritas, `WSV`, `CV`, `λmax`, `CI`, `RI`, dan `CR`, serta dukungan kriteria dinamis.
+5. **Modul Perankingan TOPSIS Transparan (`/topsis`):**
+   - Tab lengkap **Step 1** (Matriks Keputusan `X` & pembagi Euclidean), **Step 2** (Normalisasi `R`), **Step 3** (Matriks Terbobot `Y` & solusi ideal `A+/A−`), **Step 4** (Jarak `D+/D−`, skor `Vi`, dan Tier Reward), atau tampilkan semua tahap sekaligus.
+   - **Simulasi Analisis Sensitivitas & Korelasi Spearman (`ρ`)** *real-time* (Skenario 1 `C1 +0,10`: `ρ = 0,9969`; Skenario 2 `C4 +0,10`: `ρ = 0,9844`).
+   - **Tab Insight Keputusan Ranking & Asisten AI Hybrid:** Dekomposisi kontribusi `y1,j` juara `#1`, **Radar Kenaikan Tier** kandidat perbatasan (`#6–#8` & `#16–#18`), proyeksi dampak anggaran diskon 2 order, prioritas kontrak, serta Tanya AI (`Groq / Gemini` dengan fallback analitik lokal).
+6. **Reporting Resmi (`/topsis/print` & `/topsis/export-excel`):**
+   - Pratinjau cetak siap **PDF** dan ekspor **Excel-ready CSV (UTF-8 BOM)** dengan kop PT DID Grup Indonesia, waktu cetak WIB, dan identitas pengguna pencetak dinamis.
+
+---
+
+## Akun Uji Resmi (Demo)
+
+| Peran | Nama / Jabatan | Email | Password |
+| :--- | :--- | :--- | :--- |
+| **Direktur Utama** *(Full Access)* | Ida Fitriyah | `direkturdid@gmail.com` | `direkturganteng123` |
+| **Direktur Pemasaran** *(Full Access)* | Moh. Ambali | `pemasarandid@gmail.com` | `direkturganteng123` |
+| **Admin Sistem** *(CRUD Data & Kriteria)* | Fitri | `admindid@gmail.com` | `adminganteng123` |
+| **Marketing** *(Read-Only Referensi)* | Dodi Purnama | `marketingdid@gmail.com` | `marketing123` |
+
+---
+
+## Teknologi yang Digunakan
+
+- **Backend:** PHP `^8.3` (lokal `8.3.33` / Alwaysdata `8.4.28`), Laravel Framework `^13.17` (`13.42.0`)
+- **Database:** MySQL / MariaDB (`6` tabel inti relasional + `sessions`)
+- **Frontend:** Laravel Blade, Tailwind CSS, Alpine.js 3, Chart.js 4.4.1
+- **Asisten AI (Opsional):** Groq Cloud API (`openai/gpt-oss-120b`) / Gemini API dengan fallback lokal deterministik
+- **Data & Lampiran:**
+  - `database/seeders/data/transaksi_clean_did_grup.csv` (653 transaksi bersih)
+  - `database/seeders/data/alternatif_clean_50_utama.csv` (50 alternatif utama Full-Benefit)
+  - `docs/Lampiran_B_SPK_DID_Grup_50_Alternatif.xlsx` (workbook verifikasi Excel berformula aktif)
+
+---
+
+## Instalasi Lokal
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/rurururu01/spk-did-grup.git
+cd spk-did-grup
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Atur koneksi database pada `.env` (dan isi `GEMINI_API_KEY` jika memakai Groq/Gemini), lalu jalankan migrasi, seeder, dan server:
 
-## Contributing
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Pengujian & Verifikasi
 
-## Code of Conduct
+```bash
+php artisan test        # Pengujian keamanan, auth, dan RBAC 3 peran
+php artisan spk:verify  # Verifikasi seeding, bobot AHP, ranking TOPSIS, dan 26 endpoint
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Pembaruan Deploy (Alwaysdata)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Server produksi pada **Alwaysdata** dilengkapi skrip [`deploy-alwaysdata.sh`](deploy-alwaysdata.sh). Setelah melakukan *push* pembaruan ke GitHub, jalankan di SSH server:
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+cd /home/spkdidgrup/spk-did-grup
+git pull origin main
+bash deploy-alwaysdata.sh
+```
